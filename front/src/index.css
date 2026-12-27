@@ -8,6 +8,7 @@
 
 /* Тёмная тема (по умолчанию): графит + золото */
 :root, [data-theme='dark'] {
+    color-scheme: dark;
     --panel:       #0E1016;  /* фон окна */
     --panel-2:     #12151D;  /* сайдбар, карточки, панели */
     --line:        rgba(255,255,255,0.08);  /* hairline-бордеры */
@@ -33,6 +34,7 @@
 
 /* Светлая тема: корпоративная, в стиле Linear/Stripe */
 [data-theme='light'] {
+    color-scheme: light;
     --panel:       #F2F4F9;
     --panel-2:     #FFFFFF;
     --line:        rgba(17,22,40,0.10);
@@ -57,8 +59,8 @@
 }
 
 /* Тема портала: только токены, палитра portal.tolstik.dev (префиксные подложки --soft/--accent-soft у портала).
-   html[data-portal-theme] специфичнее :root/[data-theme], поэтому выигрывает при любом родном data-theme. */
-html[data-portal-theme] {
+   Применяется лишь когда выбрана светлая тема: при data-theme='dark' выигрывает родная тёмная палитра выше. */
+html[data-portal-theme]:not([data-theme='dark']) {
     --panel:       #fffaf4;  /* фон окна */
     --panel-2:     #ffffff;  /* поверхности: сайдбар, карточки, панели */
     --line:        #ead9c3;  /* бордеры */
@@ -79,6 +81,36 @@ html[data-portal-theme] {
     --primary-hover:  #7c2e0d;
     --on-primary:     #fffaf4;
     --focus-ring:     0 0 0 .25rem rgba(154,59,18,0.25);
+}
+
+/* Портал + выбранная тёмная тема: внешний portal-theme.css портала безусловно мапит
+   --text/--line/--primary на светлую палитру и ставит color-scheme:light под
+   html[data-portal-theme]; здесь эти токены возвращаем родным тёмным значениям
+   (селектор специфичнее внешнего, порядок загрузки не важен). */
+html[data-portal-theme][data-theme='dark'] {
+    color-scheme: dark;
+    --text: #9AA1B2;
+    --line: rgba(255,255,255,0.08);
+    --primary: #E2B15C;
+    scrollbar-color: rgba(255,255,255,0.16) #0E1016;
+}
+
+html[data-portal-theme][data-theme='dark'] ::selection {
+    background: var(--gold-dim);
+    color: var(--heading);
+}
+
+html[data-portal-theme][data-theme='dark'] ::-webkit-scrollbar-track {
+    background: var(--panel);
+}
+
+html[data-portal-theme][data-theme='dark'] ::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-color: var(--panel);
+}
+
+html[data-portal-theme][data-theme='dark'] :focus-visible {
+    outline-color: var(--indigo);
 }
 
 html{
@@ -324,7 +356,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* Под порталом: «Не подписан» — нейтральный вторичный текст на подложке портала
    («Подписан» уже красится токенами --green/--green-dim выше) */
-html[data-portal-theme] .status-badge--neutral {
+html[data-portal-theme]:not([data-theme='dark']) .status-badge--neutral {
     background-color: #f7ead9;
     color: var(--text-dim);
 }
@@ -613,7 +645,7 @@ html[data-portal-theme] .status-badge--neutral {
     --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%234B5268' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
-html[data-portal-theme] .form-select {
+html[data-portal-theme]:not([data-theme='dark']) .form-select {
     --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236d5b4a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 

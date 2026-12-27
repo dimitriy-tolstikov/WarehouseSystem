@@ -40,8 +40,9 @@ const palettes = {
 };
 
 export const getGridTheme = (mode: ThemeMode) => {
-    // Ранний portal-theme.js ставит атрибут до бандлов; проверяем в момент рендера
-    const portal = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-portal-theme');
+    // Ранний portal-theme.js ставит атрибут до бандлов; проверяем в момент рендера.
+    // Портальная палитра — только для выбранной светлой темы: при тёмной работает родная.
+    const portal = mode === 'light' && typeof document !== 'undefined' && document.documentElement.hasAttribute('data-portal-theme');
     const p = portal ? palettes.portal : palettes[mode];
 
     return createTheme({
