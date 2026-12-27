@@ -41,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # jsdom 30 -> undici 8 требует Node >= 22.19 (worker_threads.markAsUncloneable)
           node-version: '22'
