@@ -11,7 +11,9 @@ namespace Warehouse.Api.Controllers;
 /// При недоступности upstream — 200 {"items":[],"total":0} (UI деградирует, а не падает).
 /// </summary>
 [ApiController]
-[Route("api/integrations")]
+// Без префикса "api/": frontend-nginx срезает его при proxy_pass на backend
+// (как у остальных контроллеров с [Route("[controller]")]). Снаружи: /api/integrations/*.
+[Route("integrations")]
 [Authorize]
 public class IntegrationsController : ControllerBase
 {
