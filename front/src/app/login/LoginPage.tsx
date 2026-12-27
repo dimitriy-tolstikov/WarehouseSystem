@@ -69,7 +69,7 @@ const LoginPage = () => {
     }
 
     return (
-        <div className='d-flex justify-content-center align-items-center min-vh-100'>
+        <div className='d-flex justify-content-center align-items-center h-100'>
             <div className='w-100 p-4' style={{maxWidth: 360}}>
                 <h4 className='mb-4 text-center'>{t('login.title')}</h4>
                 <Form onSubmit={submit}>

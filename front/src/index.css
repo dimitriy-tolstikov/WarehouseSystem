@@ -1,6 +1,9 @@
 :root {
     --font-main:   'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-mono:   'JetBrains Mono', 'Consolas', monospace;
+    /* Высота шапки портала: portal-bar.js ставит --portal-bar-h:44px и html{padding-top:...}.
+       Без бара (localhost) — 0. Приложение занимает остаток вьюпорта, а не 100vh поверх шапки. */
+    --portal-bar-h: 0px;
 }
 
 /* Тёмная тема (по умолчанию): графит + золото */
@@ -46,15 +49,33 @@
 }
 
 html{
-    min-height:100%;/* make sure it is at least as tall as the viewport */
+    height:100%;
     position:relative;
 }
 body{
-    height:100%; /* force the BODY element to match the height of the HTML element */
+    height:100%;
     background-color: var(--panel) !important;
     color: var(--text);
     font-family: var(--font-main);
     transition: background-color .2s ease-in-out, color .2s ease-in-out;
+}
+
+/* Каркас приложения: высота — вьюпорт минус шапка портала (html padding-top при border-box
+   уже учитывается в height:100% у #root, --portal-bar-h — запасной вариант для мест без цепочки %) */
+#root{
+    height:100%;
+}
+
+.app-shell{
+    display:flex;
+    height:100%;
+    min-height:0;
+}
+
+.app-content{
+    flex:1;
+    min-width:0;
+    overflow-y:auto;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -146,7 +167,10 @@ h1, h2, h3, h4, h5, h6 {
 .LeftMenu {
     width: 300px;
     min-width: 300px;
-    min-height: 100vh;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    flex-shrink: 0;
     background-color: var(--panel-2);
     border-right: 1px solid var(--line);
     padding: 16px;
@@ -328,6 +352,106 @@ h1, h2, h3, h4, h5, h6 {
 .pagination-bar .btn {
     padding: 4px 10px;
     font-size: 13px;
+}
+
+/* Виртуализированный селект справочника: поиск + окно строк поверх spacer'a полной высоты */
+.vselect{
+    position:relative;
+    width:100%;
+}
+.vselect__toggle{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    width:100%;
+    text-align:left;
+}
+.vselect__toggle-title{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.vselect__toggle-icon{
+    flex:none;
+    color:var(--text-dim);
+}
+.vselect__menu{
+    position:absolute;
+    top:calc(100% + 4px);
+    left:0;
+    right:0;
+    z-index:1050;
+    background-color:var(--panel-2);
+    border:1px solid var(--line-strong);
+    border-radius:8px;
+    box-shadow:var(--shadow);
+    padding:6px;
+}
+.vselect__search{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 6px 8px;
+    color:var(--text-dim);
+}
+.vselect__search input{
+    flex:1;
+    min-width:0;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--heading);
+    font-size:14px;
+    font-family:var(--font-main);
+}
+.vselect__list{
+    position:relative;
+    overflow-y:auto;
+    border-top:1px solid var(--line);
+}
+.vselect__spacer{
+    position:relative;
+    width:100%;
+}
+.vselect__row{
+    position:absolute;
+    left:0;
+    right:0;
+    display:flex;
+    align-items:center;
+    padding:0 8px;
+    font-size:14px;
+    color:var(--text);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    cursor:pointer;
+}
+.vselect__row:hover{
+    background-color:var(--hover);
+}
+.vselect__row--selected{
+    background-color:var(--gold-dim);
+    color:var(--gold);
+}
+.vselect__row--placeholder{
+    color:var(--text-dim);
+    cursor:default;
+    font-size:13px;
+}
+.vselect__empty{
+    padding:12px 8px;
+    font-size:13px;
+    color:var(--text-dim);
+    border-top:1px solid var(--line);
+}
+
+/* Кнопка «Новый склад» в левом меню: полноценная кнопка, а не ссылка */
+.LeftMenu__new-warehouse{
+    width:100%;
+    margin-top:8px;
+    justify-content:center;
 }
 
 /* Пагинация внутри карточки грида — отделяем hairline-бордером */

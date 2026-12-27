@@ -1,8 +1,6 @@
 import type {
     ItemComponentProps,
-    ResourceEntity,
-    UnitEntity,
-    ClientEntity, PickerItem, ShipmentEntity, ShipmentItemEntity
+    PickerItem, ShipmentEntity, ShipmentItemEntity
 } from "../../types/Entities";
 import type {SelectOption} from "../../types/Filters";
 import PureTextInput from "../../components/pure/controls/PureTextInput";
@@ -27,7 +25,7 @@ import {CheckCheck, Save, Trash2, Undo2} from "lucide-react";
 import {$host, createItemApi} from "../../api/Api";
 import {useNavigate} from "react-router-dom";
 import {useQuery, useQueryClient} from "@tanstack/react-query";
-import {gridKey, itemKey, useSelectOptions} from "../../api/queries";
+import {gridKey, itemKey} from "../../api/queries";
 import {validateDocument} from "../../utils/validation";
 import {useTranslation} from "../../i18n/locale";
 
@@ -83,10 +81,6 @@ const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) 
     const queryClient = useQueryClient()
 
     const [nextId, setNextId] = useState<number>(-1)
-
-    const {data: optionsResource = []} = useSelectOptions<ResourceEntity>(RESOURCE_API_PATH)
-    const {data: optionsUnit = []} = useSelectOptions<UnitEntity>(UNIT_API_PATH)
-    const {data: optionsClient = []} = useSelectOptions<ClientEntity>(CLIENT_API_PATH)
 
     // Picker'ы CRM-клиента и счёта billing: загрузка при монтировании, перезагрузка при смене фильтра (с дебаунсом)
     const [crmFilter, setCrmFilter] = useState('')
@@ -211,7 +205,7 @@ const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) 
                <PureDateInput value={data?.date} onChange={ (e) => { onChange({...data!, date: e}) } } />
            </FieldComponent>
            <FieldComponent name={t('common.client')} >
-               <PureSelectInput options={optionsClient} onChange={(e) => { onChange({...data!, clientId: +e})} }
+               <PureSelectInput apiPath={CLIENT_API_PATH} onChange={(e) => { onChange({...data!, clientId: +e})} }
                                 selected={{value:data?.clientId?.toString() ?? '', title: data?.clientName ?? t('filter.notSelected')}}
                />
            </FieldComponent>
@@ -237,8 +231,8 @@ const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) 
                                onChange={(items) => {onChange({...data!, shipmentItems: items})}}
                                nextId={nextId} setNextId={(id) => {setNextId(id)}}
                                columns={[
-                                   {id: 'resource', type: 'select', title: t('common.resource'), field: 'resourceId', source: 'resource', options: optionsResource},
-                                   {id: 'unit', type: 'select', title: t('common.unit'), field: 'unitId', source: 'unit', options: optionsUnit},
+                                   {id: 'resource', type: 'select', title: t('common.resource'), field: 'resourceId', source: 'resource', apiPath: RESOURCE_API_PATH},
+                                   {id: 'unit', type: 'select', title: t('common.unit'), field: 'unitId', source: 'unit', apiPath: UNIT_API_PATH},
                                    {id: 'quantity', type: 'number', title: t('common.quantity'), field: 'quantity', options: []},
                                ]} />
        </>

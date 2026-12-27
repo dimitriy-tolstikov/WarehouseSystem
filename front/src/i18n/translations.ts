@@ -52,6 +52,8 @@ const ru = {
     'filter.dateTo': 'До (включая)',
     'filter.selectPlaceholder': 'Выберите',
     'filter.notSelected': 'Не выбрано',
+    'filter.searchPlaceholder': 'Поиск…',
+    'filter.noResults': 'Ничего не найдено',
 
     // --- Страница входа ---
     'login.title': 'Вход',
@@ -167,6 +169,8 @@ const en: Record<TranslationKey, string> = {
     'filter.dateTo': 'To (inclusive)',
     'filter.selectPlaceholder': 'Select',
     'filter.notSelected': 'Not selected',
+    'filter.searchPlaceholder': 'Search…',
+    'filter.noResults': 'No results found',
 
     'login.title': 'Sign in',
     'login.login': 'Login',

@@ -3,8 +3,6 @@ import PureSelectMultiInput from "./pure/controls/PureSelectMultiInput";
 import {useState} from "react";
 import PureDateIntervalInput from "./pure/controls/PureDateIntervalInput";
 import {DateToStringFormat} from "../utils/functions";
-import type {BaseEntityId} from "../types/Entities";
-import {useSelectOptions} from "../api/queries";
 import {useTranslation} from "../i18n/locale";
 
 
@@ -19,13 +17,10 @@ const FilterComponent = (props:FilterOptions) => {
     const [startDate, setStartDate] = useState<Date | undefined>(undefined);
     const [endDate, setEndDate] = useState<Date | undefined>(undefined);
 
-    const {data: fetchedOptions = []} = useSelectOptions<BaseEntityId>(type === 'select' ? apiPath : undefined, true)
-    const options = fetchedOptions
-
     const returnSelect = () => {
         switch (type) {
             case "select":
-                return <PureSelectMultiInput options={options}
+                return <PureSelectMultiInput apiPath={apiPath} ignoreArchive={true}
                                              selectedOptions={selectedOptions}
                                         onChange={(value) => {setSelectedOptions(value);
                                             onChange!({argument: value.map(e => e.value).join(','),

@@ -14,7 +14,9 @@ type GridColumn = {
     type: 'select' | 'text' | 'number';
     field: string;
     source?: string;
-    options?: Array<SelectOption>; // Обязательно для типа 'select'
+    options?: Array<SelectOption>; // Статичные опции, если задан apiPath — игнорируются
+    apiPath?: string; // Справочник с бэка: виртуализированный селект с поиском и догрузкой страниц
+    ignoreArchive?: boolean;
 };
 
 type ItemsGridOptions<T extends BaseEntityId> = {
@@ -60,7 +62,7 @@ const ItemsGridComponent = function<T extends BaseEntityId> ({ items, onChange, 
 
         switch (column.type) {
             case 'select': {
-                if (!column.options) return null;
+                if (!column.options && !column.apiPath) return null;
 
                 if(column.source === undefined) return <>{t('common.error')}</>;
                 const currentValue = item[column.source] as { id?: number; name?: string; number?: string } | undefined;
@@ -69,6 +71,8 @@ const ItemsGridComponent = function<T extends BaseEntityId> ({ items, onChange, 
                     <PureSelectInput
                         selected={{value:currentValue?.id?.toString() ?? (item[column.field] as string | undefined) ?? '', title: currentValue?.name ?? currentValue?.number ?? ''} as SelectOption}
                         options={column.options}
+                        apiPath={column.apiPath}
+                        ignoreArchive={column.ignoreArchive}
                         onChange={(selected) =>
                             handleFieldChange(selected)
                         }

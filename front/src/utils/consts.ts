@@ -35,5 +35,10 @@ export const AUTH_API_PATH: string = '/Auth'
 export const TOKEN_KEY: string = 'token'
 
 
+// Максимум pageSize на бэке (GridOptionsDto: [Range(1, 200)]) — больше нельзя запрашивать за раз
+export const MAX_PAGE_SIZE = 200
+// Порция справочника, догружаемая в виртуализированный селект при прокрутке/поиске
+export const SELECT_PAGE_SIZE = 50
+
 export const DEFAULT_PAGE_VIEW: PageView = {page: 1, size: 10, totalPages: 0}
 export const DATE_FORMAT: string = 'yyyy-MM-dd'

@@ -69,7 +69,7 @@ const LeftMenuComponent = () => {
     }
 
   return (
-      <div className='LeftMenu min-vh-100'>
+      <div className='LeftMenu'>
           <div className='LeftMenu__inner'>
               <h5 className='LeftMenu__title'>{t('app.title')}</h5>
               <WarehouseSelector />

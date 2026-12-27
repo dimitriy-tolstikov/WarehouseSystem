@@ -27,9 +27,9 @@ function App() {
               {
                   routes.map(e => <Route key={e.path} path={e.path} element={
                       <RequireAuth>
-                          <div className='d-flex'>
+                          <div className='app-shell'>
                               <LeftMenuComponent/>
-                              <div className='p-3 w-100'>
+                              <div className='app-content p-3'>
                                   <e.Component/>
                               </div>
                           </div>

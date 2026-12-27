@@ -126,6 +126,10 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
         {
             query = query.ApplyFilters(options.Filters);
         }
+        if (!string.IsNullOrWhiteSpace(options.Search))
+        {
+            query = query.ApplySearch(options.Search);
+        }
         return query;
     }
 

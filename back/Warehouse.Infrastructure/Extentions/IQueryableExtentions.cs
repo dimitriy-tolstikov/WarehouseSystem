@@ -48,6 +48,46 @@ internal static class IQueryableExtensions
         return query;
     }
 
+    /// <summary>
+    /// Поиск по всем скалярным строковым полям сущности (Name, Number, Address и т.п.),
+    /// без учёта регистра. [NotMapped]-поля (вычисляемые) не участвуют — их нет в БД.
+    /// </summary>
+    public static IQueryable<TEntity> ApplySearch<TEntity>(this IQueryable<TEntity> query, string search)
+    {
+        if (string.IsNullOrWhiteSpace(search))
+        {
+            return query;
+        }
+
+        var parameter = Expression.Parameter(typeof(TEntity), "p");
+        var needle = Expression.Constant(search.Trim().ToLower());
+        var toLower = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
+        var contains = typeof(string).GetMethod(nameof(string.Contains), new[] { typeof(string) })!;
+
+        Expression? whereExp = null;
+        foreach (var property in typeof(TEntity).GetProperties())
+        {
+            if (property.PropertyType != typeof(string)
+                || property.GetCustomAttribute<System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute>() != null)
+            {
+                continue;
+            }
+
+            var member = Expression.Property(parameter, property);
+            var lowered = Expression.Call(member, toLower);
+            var containsExp = Expression.Call(lowered, contains, needle);
+            whereExp = whereExp == null ? containsExp : Expression.OrElse(whereExp, containsExp);
+        }
+
+        if (whereExp == null)
+        {
+            return query;
+        }
+
+        var lambdaExp = Expression.Lambda<Func<TEntity, bool>>(whereExp, parameter);
+        return query.Where(lambdaExp);
+    }
+
     private static Tuple<Expression?, PropertyInfo?> MakePropertyExpression<TEntity>(string propertyPath, Expression propertyAccess, Type currentType, FilterDto filter)
     {
         PropertyInfo? property = null;
