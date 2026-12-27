@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Warehouse.Application.Services.Base;
 using Warehouse.Contracts.Api.Request.Dtos;
 using Warehouse.Contracts.Application;
@@ -15,12 +17,14 @@ public class IncomeService : CrudService<IncomeEntity>
     private readonly IIncomeRepository _incomeRepository;
     private readonly IBalanceService _balanceService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<IncomeService> _logger;
 
-    public IncomeService(IIncomeRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork) : base(repository)
+    public IncomeService(IIncomeRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork, ILogger<IncomeService>? logger = null) : base(repository)
     {
         _incomeRepository = repository;
         _balanceService = balanceService;
         _unitOfWork = unitOfWork;
+        _logger = logger ?? NullLogger<IncomeService>.Instance;
     }
 
     private static void Validate(IncomeEntity item)
@@ -81,6 +85,10 @@ public class IncomeService : CrudService<IncomeEntity>
             }
 
             await transaction.CommitAsync();
+            _logger.LogInformation("IncomeApplied {IncomeId} {Total} {ItemCount}",
+                id,
+                entity.IncomeItems?.Sum(i => i.Quantity) ?? 0,
+                entity.IncomeItems?.Count ?? 0);
             return id;
         }
         catch

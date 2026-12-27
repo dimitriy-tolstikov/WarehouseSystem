@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Warehouse.Contracts.Application;
 using Warehouse.Contracts.Infrastructure;
 using Warehouse.Domain.Models;
@@ -12,10 +14,12 @@ namespace Warehouse.Application.Services;
 public class BalanceService : CrudService<BalanceEntity>, IBalanceService
 {
     private readonly IBalanceRepository _balanceRepository;
+    private readonly ILogger<BalanceService> _logger;
 
-    public BalanceService(IBalanceRepository balanceRepository) : base(balanceRepository)
+    public BalanceService(IBalanceRepository balanceRepository, ILogger<BalanceService>? logger = null) : base(balanceRepository)
     {
         _balanceRepository = balanceRepository;
+        _logger = logger ?? NullLogger<BalanceService>.Instance;
     }
 
     /// <summary>
@@ -175,6 +179,8 @@ public class BalanceService : CrudService<BalanceEntity>, IBalanceService
     //Применяем разницу к балансу атомарным UPDATE, чтобы параллельные списания не уводили остаток в минус
     private async Task ApplyDiff(ICollection<BalanceItem> items)
     {
+        var appliedCount = 0;
+        long totalDelta = 0;
         foreach (var item in items)
         {
             if (item.Delta == 0)
@@ -183,6 +189,8 @@ public class BalanceService : CrudService<BalanceEntity>, IBalanceService
             }
 
             var applied = await _balanceRepository.TryApplyDeltaAsync(item.ResourceId, item.UnitId, item.Delta);
+            appliedCount++;
+            totalDelta += item.Delta;
             if (applied)
             {
                 continue;
@@ -201,6 +209,11 @@ public class BalanceService : CrudService<BalanceEntity>, IBalanceService
                 ResourceId = item.ResourceId,
                 UnitId = item.UnitId,
             });
+        }
+
+        if (appliedCount > 0)
+        {
+            _logger.LogInformation("BalanceRecalculated {ItemCount} {TotalDelta}", appliedCount, totalDelta);
         }
     }
 

@@ -1,0 +1,12 @@
+# Build outputs / local state (restore happens in-image; host bin/obj
+# may contain stale Windows-path project.assets.json)
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+**/*.user
+**/*.suo
+**/.vscode/
+**/.idea/
+*.DS_Store
+Thumbs.db

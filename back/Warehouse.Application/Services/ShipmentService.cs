@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Warehouse.Application.Services.Base;
 using Warehouse.Contracts.Api.Request.Dtos;
 using Warehouse.Contracts.Application;
@@ -15,12 +17,15 @@ public class ShipmentService : CrudService<ShipmentEntity>
     private readonly IShipmentRepository _shipmentRepository;
     private readonly IBalanceService _balanceService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<ShipmentService> _logger;
 
-    public ShipmentService(IShipmentRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork) : base(repository)
+    //logger необязателен: DI подставит настоящий, ручные конструкции в тестах — NullLogger
+    public ShipmentService(IShipmentRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork, ILogger<ShipmentService>? logger = null) : base(repository)
     {
         _shipmentRepository = repository;
         _balanceService = balanceService;
         _unitOfWork = unitOfWork;
+        _logger = logger ?? NullLogger<ShipmentService>.Instance;
     }
 
     private static void Validate(ShipmentEntity item)
@@ -137,6 +142,8 @@ public class ShipmentService : CrudService<ShipmentEntity>
 
             await _shipmentRepository.ChangeStateAsync(id, newStateCode);
 
+            var total = item.ShipmentItems?.Sum(i => Math.Abs(i.Quantity)) ?? 0;
+
             if (item.ShipmentItems != null)
             {
                 // Если документ становится подписанным — списываем с баланса (отрицательное количество).
@@ -153,6 +160,17 @@ public class ShipmentService : CrudService<ShipmentEntity>
             }
 
             await transaction.CommitAsync();
+
+            if (isApprove && !wasApprove)
+            {
+                _logger.LogInformation("ShipmentCompleted {ShipmentId} {Total} {ItemCount}",
+                    id, total, item.ShipmentItems?.Count ?? 0);
+            }
+            else if (!isApprove && wasApprove)
+            {
+                _logger.LogInformation("ShipmentApprovalRevoked {ShipmentId} {Total} {ItemCount}",
+                    id, total, item.ShipmentItems?.Count ?? 0);
+            }
         }
         catch
         {

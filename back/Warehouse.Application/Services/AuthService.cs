@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Tokens;
 using Warehouse.Contracts.Application;
 using Warehouse.Contracts.Exceptions;
@@ -17,16 +19,18 @@ public class AuthService : IAuthService
 {
     private readonly IUserRepository _userRepository;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthService> _logger;
 
     /// <summary>
     /// Конструктор
     /// </summary>
     /// <param name="userRepository"></param>
     /// <param name="configuration"></param>
-    public AuthService(IUserRepository userRepository, IConfiguration configuration)
+    public AuthService(IUserRepository userRepository, IConfiguration configuration, ILogger<AuthService>? logger = null)
     {
         _userRepository = userRepository;
         _configuration = configuration;
+        _logger = logger ?? NullLogger<AuthService>.Instance;
     }
 
     /// <inheritdoc />
@@ -35,9 +39,12 @@ public class AuthService : IAuthService
         var user = await _userRepository.GetByLogin(login);
         if (user == null || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
         {
+            //Без логина: вход мог быть произвольным, не плодим записи с пользовательским вводом
+            _logger.LogWarning("LoginFailed");
             throw new UserException("Неверный логин или пароль");
         }
 
+        _logger.LogInformation("LoginSucceeded {UserId}", user.Id);
         return GenerateToken(user);
     }
 
