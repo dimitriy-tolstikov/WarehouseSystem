@@ -20,7 +20,7 @@
 
 .react-datepicker__input-container input:focus {
     border-color: var(--indigo) !important;
-    box-shadow: 0 0 0 .25rem rgba(139, 147, 248, .25);
+    box-shadow: var(--focus-ring);
     outline: none !important;
 }
 

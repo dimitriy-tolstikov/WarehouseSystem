@@ -25,6 +25,10 @@
     --red-dim:     rgba(228,104,92,0.16);
     --hover:       rgba(255,255,255,0.06);  /* фон при наведении */
     --shadow:      none;  /* в тёмной теме вместо теней — hairline-бордеры */
+    --primary:        #E2B15C;  /* primary-кнопки (.btn-dark); значение = --gold */
+    --primary-hover:  #E2B15C;
+    --on-primary:     #1A1206;
+    --focus-ring:     0 0 0 .25rem rgba(139,147,248,0.25);
 }
 
 /* Светлая тема: корпоративная, в стиле Linear/Stripe */
@@ -46,6 +50,35 @@
     --red-dim:     rgba(211,75,63,0.10);
     --hover:       rgba(17,22,40,0.05);
     --shadow:      0 1px 2px rgba(16,24,40,0.06), 0 1px 3px rgba(16,24,40,0.08);
+    --primary:        #B98A2F;  /* primary-кнопки (.btn-dark); значение = --gold */
+    --primary-hover:  #B98A2F;
+    --on-primary:     #1A1206;
+    --focus-ring:     0 0 0 .25rem rgba(139,147,248,0.25);
+}
+
+/* Тема портала: только токены, палитра portal.tolstik.dev (префиксные подложки --soft/--accent-soft у портала).
+   html[data-portal-theme] специфичнее :root/[data-theme], поэтому выигрывает при любом родном data-theme. */
+html[data-portal-theme] {
+    --panel:       #fffaf4;  /* фон окна */
+    --panel-2:     #ffffff;  /* поверхности: сайдбар, карточки, панели */
+    --line:        #ead9c3;  /* бордеры */
+    --line-strong: #dcc19c;  /* видимые бордеры: производная от #ead9c3 */
+    --text:        #2b1d13;
+    --text-dim:    #6d5b4a;  /* вторичный текст */
+    --heading:     #2b1d13;
+    --value:       #2b1d13;
+    --gold:        #9a3b12;  /* акцент = primary портала */
+    --gold-dim:    #f7ead9;  /* подложка: активный пункт меню, выбранные чипы */
+    --indigo:      #9a3b12;
+    --green:       #177245;  /* статус «Подписан» */
+    --green-dim:   #e4f3e9;  /* его светлая подложка */
+    --red:         #b3261e;
+    --red-dim:     #fae8d8;
+    --hover:       #fae8d8;  /* подложка при наведении */
+    --primary:        #9a3b12;
+    --primary-hover:  #7c2e0d;
+    --on-primary:     #fffaf4;
+    --focus-ring:     0 0 0 .25rem rgba(154,59,18,0.25);
 }
 
 html{
@@ -289,6 +322,13 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--text);
 }
 
+/* Под порталом: «Не подписан» — нейтральный вторичный текст на подложке портала
+   («Подписан» уже красится токенами --green/--green-dim выше) */
+html[data-portal-theme] .status-badge--neutral {
+    background-color: #f7ead9;
+    color: var(--text-dim);
+}
+
 /* Таблица позиций документа */
 
 .items-table {
@@ -477,14 +517,14 @@ h1, h2, h3, h4, h5, h6 {
 /* Bootstrap: кнопки, приглушённые под токены темы */
 
 .btn-dark {
-    background-color: var(--gold);
-    border-color: var(--gold);
-    color: #1A1206;
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--on-primary);
 }
 .btn-dark:hover, .btn-dark:active, .btn-dark:focus-visible {
-    background-color: var(--gold);
-    border-color: var(--gold);
-    color: #1A1206;
+    background-color: var(--primary-hover);
+    border-color: var(--primary-hover);
+    color: var(--on-primary);
 }
 
 .btn-outline-dark {
@@ -553,7 +593,7 @@ h1, h2, h3, h4, h5, h6 {
     background-color: var(--panel);
     border-color: var(--indigo);
     color: var(--heading);
-    box-shadow: 0 0 0 .25rem rgba(139, 147, 248, 0.25);
+    box-shadow: var(--focus-ring);
 }
 
 .form-control::placeholder {
@@ -573,9 +613,13 @@ h1, h2, h3, h4, h5, h6 {
     --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%234B5268' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
 }
 
+html[data-portal-theme] .form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236d5b4a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
 .form-select:focus {
     border-color: var(--indigo);
-    box-shadow: 0 0 0 .25rem rgba(139, 147, 248, 0.25);
+    box-shadow: var(--focus-ring);
 }
 
 /* Bootstrap: модальные окна */

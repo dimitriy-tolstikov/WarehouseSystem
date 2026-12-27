@@ -26,14 +26,27 @@ const palettes = {
         lineStrong: 'rgba(17,22,40,0.20)',
         evenRow: 'rgba(17,22,40,0.03)',
     },
+    // Палитра портала (значения = html[data-portal-theme] в index.css)
+    portal: {
+        primary: '#9a3b12',
+        background: '#fffaf4',
+        paper: '#ffffff',
+        text: '#2b1d13',
+        heading: '#2b1d13',
+        line: '#ead9c3',
+        lineStrong: '#dcc19c',
+        evenRow: 'rgba(247,234,217,0.6)',
+    },
 };
 
 export const getGridTheme = (mode: ThemeMode) => {
-    const p = palettes[mode];
+    // Ранний portal-theme.js ставит атрибут до бандлов; проверяем в момент рендера
+    const portal = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-portal-theme');
+    const p = portal ? palettes.portal : palettes[mode];
 
     return createTheme({
         palette: {
-            mode,
+            mode: portal ? 'light' : mode,
             primary: {
                 main: p.primary,
             },
