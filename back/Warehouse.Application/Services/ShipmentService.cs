@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Warehouse.Application.Services.Base;
@@ -17,16 +18,25 @@ public class ShipmentService : CrudService<ShipmentEntity>
     private readonly IShipmentRepository _shipmentRepository;
     private readonly IBalanceService _balanceService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IBillingGate _billingGate;
     private readonly ILogger<ShipmentService> _logger;
 
     //logger необязателен: DI подставит настоящий, ручные конструкции в тестах — NullLogger
-    public ShipmentService(IShipmentRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork, ILogger<ShipmentService>? logger = null) : base(repository)
+    public ShipmentService(IShipmentRepository repository, IBalanceService balanceService, IUnitOfWork unitOfWork, IBillingGate billingGate, ILogger<ShipmentService>? logger = null) : base(repository)
     {
         _shipmentRepository = repository;
         _balanceService = balanceService;
         _unitOfWork = unitOfWork;
+        _billingGate = billingGate;
         _logger = logger ?? NullLogger<ShipmentService>.Instance;
     }
+
+    //null в DTO — значение не задано, сохраняем текущее (как IsApprove);
+    //пустая строка — значение сбрасывается
+    private static string? PreserveOnEdit(string? dtoValue, string? oldValue)
+        => dtoValue is null
+            ? oldValue
+            : string.IsNullOrWhiteSpace(dtoValue) ? null : dtoValue.Trim();
 
     private static void Validate(ShipmentEntity item)
     {
@@ -69,6 +79,8 @@ public class ShipmentService : CrudService<ShipmentEntity>
                 ClientId = dto.ClientId,
                 //Состояние подписи меняется только через ChangeStateAsync, при редактировании сохраняем текущее
                 IsApprove = oldEntity?.IsApprove ?? false,
+                CrmClientId = PreserveOnEdit(dto.CrmClientId, oldEntity?.CrmClientId),
+                InvoiceId = PreserveOnEdit(dto.InvoiceId, oldEntity?.InvoiceId),
                 ShipmentItems = dto.ShipmentItems.Select(i => new ShipmentItemEntity
                 {
                     Id = i.Id,
@@ -139,6 +151,16 @@ public class ShipmentService : CrudService<ShipmentEntity>
         {
             var item = await _shipmentRepository.GetItem(id);
             var wasApprove = item.IsApprove;
+
+            //Гейт оплаты: подписываем только при оплаченном счёте (fail-closed).
+            //Без InvoiceId гейт сам пропускает проверку; снятие подписи (disApprove) не гейтится
+            if (isApprove)
+            {
+                await _billingGate.EnsureInvoicePaidAsync(
+                    item.InvoiceId,
+                    "warehouse",
+                    item.Id.ToString(CultureInfo.InvariantCulture));
+            }
 
             await _shipmentRepository.ChangeStateAsync(id, newStateCode);
 

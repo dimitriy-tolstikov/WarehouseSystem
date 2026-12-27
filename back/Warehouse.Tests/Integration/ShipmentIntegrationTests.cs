@@ -89,6 +89,7 @@ public class ShipmentIntegrationTests
         return new ShipmentService(
             new ShipmentRepository(context),
             new BalanceService(new BalanceRepository(context)),
-            new EfUnitOfWork(context));
+            new EfUnitOfWork(context),
+            new Application.BillingGateTests.AllowAllBillingGate());
     }
 }

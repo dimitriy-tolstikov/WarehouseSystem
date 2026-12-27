@@ -32,6 +32,8 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
                 ClientName = x.Client.Name,
                 Date = x.Date,
                 IsApprove = x.IsApprove,
+                CrmClientId = x.CrmClientId,
+                InvoiceId = x.InvoiceId,
                 ShipmentItems = x.ShipmentItems,
                 ClientId = x.ClientId
             })
@@ -60,7 +62,10 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
                 ClientName = x.Client.Name,
                 Date = x.Date,
                 IsApprove = x.IsApprove,
-                ShipmentItems = x.ShipmentItems
+                CrmClientId = x.CrmClientId,
+                InvoiceId = x.InvoiceId,
+                ShipmentItems = x.ShipmentItems,
+                ClientId = x.ClientId
             })
             .AsNoTracking().ToListAsync();//To array (List)
         var count = await query.LongCountAsync();

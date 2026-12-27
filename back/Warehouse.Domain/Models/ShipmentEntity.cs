@@ -48,6 +48,18 @@ public class ShipmentEntity : BaseEntityWithId
     public bool IsApprove { get; set; }
 
     /// <summary>
+    /// Идентификатор клиента в CRM (пусто — отгрузка без привязки к CRM)
+    /// </summary>
+    [MaxLength(64, ErrorMessage = "Идентификатор клиента в CRM не может превышать 64 символов.")]
+    public string? CrmClientId { get; set; }
+
+    /// <summary>
+    /// Идентификатор счёта в billing (пусто — отгрузка без счёта, гейт оплаты не применяется)
+    /// </summary>
+    [MaxLength(64, ErrorMessage = "Идентификатор счёта не может превышать 64 символов.")]
+    public string? InvoiceId { get; set; }
+
+    /// <summary>
     /// Ресурсы отгрузки
     /// </summary>
     public virtual ICollection<ShipmentItemEntity>? ShipmentItems { get; set; }

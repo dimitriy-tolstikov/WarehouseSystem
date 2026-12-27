@@ -29,6 +29,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IAuthService, AuthService>();
 
+        // Гейт оплаты billing (IHttpClientFactory): Billing:BaseUrl / Billing:ServiceToken,
+        // в проде — env Billing__BaseUrl / Billing__ServiceToken
+        services.AddHttpClient();
+        services.AddScoped<IBillingGate, BillingGate>();
+
         return services;
     }
 }

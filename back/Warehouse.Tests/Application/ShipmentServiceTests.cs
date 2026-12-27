@@ -46,7 +46,7 @@ public class ShipmentServiceTests
         //Остаток уже учитывает списание 4 единиц подписанной отгрузкой
         await balanceRepository.EditItem(new BalanceEntity { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 10 });
 
-        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork());
+        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork(), new BillingGateTests.AllowAllBillingGate());
 
         await service.EditItem(EditDto(1,
             new ShipmentItemEditDto { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 6 }));
@@ -65,7 +65,7 @@ public class ShipmentServiceTests
         var balanceRepository = new TestBalanceRepository();
         await balanceRepository.EditItem(new BalanceEntity { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 10 });
 
-        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork());
+        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork(), new BillingGateTests.AllowAllBillingGate());
 
         await service.EditItem(EditDto(1,
             new ShipmentItemEditDto { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 6 }));
@@ -83,7 +83,7 @@ public class ShipmentServiceTests
         var balanceRepository = new TestBalanceRepository();
         await balanceRepository.EditItem(new BalanceEntity { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 10 });
 
-        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork());
+        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork(), new BillingGateTests.AllowAllBillingGate());
 
         //10 + 4 - 20 < 0 — остатка не хватает
         await Assert.ThrowsAsync<UserException>(() => service.EditItem(EditDto(1,
@@ -100,7 +100,7 @@ public class ShipmentServiceTests
         var balanceRepository = new TestBalanceRepository();
         await balanceRepository.EditItem(new BalanceEntity { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 10 });
 
-        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork());
+        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork(), new BillingGateTests.AllowAllBillingGate());
 
         await service.DeleteItem(1);
 
@@ -119,7 +119,7 @@ public class ShipmentServiceTests
         var balanceRepository = new TestBalanceRepository();
         await balanceRepository.EditItem(new BalanceEntity { Id = 1, ResourceId = 1, UnitId = 1, Quantity = 10 });
 
-        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork());
+        var service = new ShipmentService(shipmentRepository, new BalanceService(balanceRepository), new TestUnitOfWork(), new BillingGateTests.AllowAllBillingGate());
 
         await service.DeleteItem(1);
 

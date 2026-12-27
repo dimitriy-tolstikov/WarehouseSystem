@@ -33,6 +33,19 @@ public class ShipmentEditDto
     public long ClientId { get; set; }
 
     /// <summary>
+    /// Идентификатор клиента в CRM. null — не задано, при редактировании сохраняется текущее значение
+    /// </summary>
+    [MaxLength(64, ErrorMessage = "Идентификатор клиента в CRM не может превышать 64 символов.")]
+    public string? CrmClientId { get; set; }
+
+    /// <summary>
+    /// Идентификатор счёта в billing. null — не задано, при редактировании сохраняется текущее значение;
+    /// пустая строка — сбросить привязку к счёту
+    /// </summary>
+    [MaxLength(64, ErrorMessage = "Идентификатор счёта не может превышать 64 символов.")]
+    public string? InvoiceId { get; set; }
+
+    /// <summary>
     /// Строки отгрузки
     /// </summary>
     [Required(ErrorMessage = "Документ должен содержать хотя бы одну строку.")]
