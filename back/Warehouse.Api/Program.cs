@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -245,6 +246,15 @@ public class Program
         });
 
         app.UseCors(MyAllowSpecificOrigins);
+
+        // За nginx/Traefik: доверяем X-Forwarded-* прокси, иначе схема запроса — http
+        // и UseHttpsRedirection уводит на недоступный снаружи :8080.
+        app.UseForwardedHeaders(new ForwardedHeadersOptions
+        {
+            ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto,
+            KnownNetworks = { },
+            KnownProxies = { },
+        });
 
         // В Development фронт ходит по http (5189) — редирект на https ломает запросы
         // из-за недоверенного dev-сертификата. В Production редирект остаётся.
