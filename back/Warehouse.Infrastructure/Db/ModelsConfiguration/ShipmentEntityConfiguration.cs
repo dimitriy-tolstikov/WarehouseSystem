@@ -8,6 +8,8 @@ public class ShipmentEntityConfiguration : IEntityTypeConfiguration<ShipmentEnti
 {
     public void Configure(EntityTypeBuilder<ShipmentEntity> builder)
     {
-        builder.HasIndex(x => x.Number).IsUnique();
+        builder.HasIndex(x => new { x.WarehouseId, x.Number }).IsUnique();
+        builder.HasIndex(x => x.WarehouseId);
+        builder.HasOne(e => e.Warehouse).WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

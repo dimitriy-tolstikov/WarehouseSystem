@@ -61,6 +61,12 @@ const ru = {
     'login.passwordPlaceholder': 'Введите пароль',
     'login.submit': 'Войти',
     'login.invalidCredentials': 'Неверный логин или пароль',
+    'login.registerSubmit': 'Зарегистрироваться',
+    'login.toRegister': 'Нет аккаунта? Зарегистрироваться',
+    'login.toLogin': 'Уже есть аккаунт? Войти',
+    'menu.warehouseLabel': 'Склад',
+    'menu.newWarehouse': 'Новый склад',
+    'menu.warehouseNamePrompt': 'Название нового склада',
 
     // --- Дашборд ---
     'dashboard.stockUnits': 'Остаток, шт',
@@ -169,6 +175,12 @@ const en: Record<TranslationKey, string> = {
     'login.passwordPlaceholder': 'Enter password',
     'login.submit': 'Sign in',
     'login.invalidCredentials': 'Invalid login or password',
+    'login.registerSubmit': 'Sign up',
+    'login.toRegister': 'No account? Sign up',
+    'login.toLogin': 'Already have an account? Sign in',
+    'menu.warehouseLabel': 'Warehouse',
+    'menu.newWarehouse': 'New warehouse',
+    'menu.warehouseNamePrompt': 'Name of the new warehouse',
 
     'dashboard.stockUnits': 'Stock, units',
     'dashboard.receipts': 'Receipts',

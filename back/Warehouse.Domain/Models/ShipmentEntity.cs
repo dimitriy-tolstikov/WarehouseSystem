@@ -8,8 +8,18 @@ namespace Warehouse.Domain.Models;
 /// <summary>
 /// Отгрузка со склада
 /// </summary>
-public class ShipmentEntity : BaseEntityWithId
+public class ShipmentEntity : BaseEntityWithId, IWarehouseScopedEntity
 {
+    /// <summary>
+    /// Склад, которому принадлежит документ (выставляется сервером)
+    /// </summary>
+    public long WarehouseId { get; set; }
+
+    /// <summary>
+    /// Склад, которому принадлежит запись
+    /// </summary>
+    [JsonIgnore]
+    public virtual WarehouseEntity? Warehouse { get; set; }
     /// <summary>
     /// Номер
     /// </summary>

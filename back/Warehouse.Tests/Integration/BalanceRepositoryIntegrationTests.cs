@@ -31,7 +31,7 @@ public class BalanceRepositoryIntegrationTests
 
         await using (var context = db.CreateContext())
         {
-            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 5 });
+            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 5, WarehouseId = db.WarehouseId });
             await context.SaveChangesAsync();
         }
 
@@ -41,7 +41,7 @@ public class BalanceRepositoryIntegrationTests
         var results = await Task.WhenAll(Enumerable.Range(0, parallelTasks).Select(async _ =>
         {
             await using var context = db.CreateContext();
-            var repository = new BalanceRepository(context);
+            var repository = new BalanceRepository(context, db.CreateScope());
             return await repository.TryApplyDeltaAsync(resourceId, unitId, -3);
         }));
 
@@ -65,7 +65,7 @@ public class BalanceRepositoryIntegrationTests
 
         await using (var context = db.CreateContext())
         {
-            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 3 });
+            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 3, WarehouseId = db.WarehouseId });
             await context.SaveChangesAsync();
         }
 
@@ -73,7 +73,7 @@ public class BalanceRepositoryIntegrationTests
         try
         {
             await using var context = db.CreateContext();
-            var repository = new BalanceRepository(context);
+            var repository = new BalanceRepository(context, db.CreateScope());
             applied = await repository.TryApplyDeltaAsync(resourceId, unitId, -3);
         }
         catch (PostgresException ex) when (ex.SqlState == "23514")
@@ -107,14 +107,14 @@ public class BalanceRepositoryIntegrationTests
 
         await using (var context = db.CreateContext())
         {
-            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 2 });
+            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 2, WarehouseId = db.WarehouseId });
             await context.SaveChangesAsync();
         }
 
         bool applied;
         await using (var context = db.CreateContext())
         {
-            var repository = new BalanceRepository(context);
+            var repository = new BalanceRepository(context, db.CreateScope());
             applied = await repository.TryApplyDeltaAsync(resourceId, unitId, -3);
         }
 
@@ -137,7 +137,7 @@ public class BalanceRepositoryIntegrationTests
 
         await using (var context = db.CreateContext())
         {
-            var service = new BalanceService(new BalanceRepository(context));
+            var service = new BalanceService(new BalanceRepository(context, db.CreateScope()));
             await service.ApplyIncomeDifference(new List<IncomeItemEntity>
             {
                 new() { ResourceId = resourceId, UnitId = unitId, Quantity = 7 }
@@ -147,7 +147,7 @@ public class BalanceRepositoryIntegrationTests
         // Повторное поступление того же ресурса увеличивает ту же строку
         await using (var context = db.CreateContext())
         {
-            var service = new BalanceService(new BalanceRepository(context));
+            var service = new BalanceService(new BalanceRepository(context, db.CreateScope()));
             await service.ApplyIncomeDifference(new List<IncomeItemEntity>
             {
                 new() { ResourceId = resourceId, UnitId = unitId, Quantity = 5 }
@@ -176,7 +176,7 @@ public class BalanceRepositoryIntegrationTests
             try
             {
                 await using var context = db.CreateContext();
-                context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 1 });
+                context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 1, WarehouseId = db.WarehouseId });
                 await context.SaveChangesAsync();
                 return true;
             }

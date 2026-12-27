@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Warehouse.Domain.Models;
+using Warehouse.Contracts.Infrastructure;
+using Warehouse.Infrastructure;
 using Warehouse.Infrastructure.Db;
 
 namespace Warehouse.Tests.Integration;
@@ -18,6 +20,18 @@ public sealed class IsolatedDatabase : IAsyncDisposable
     /// Строка подключения к изолированной БД
     /// </summary>
     public string ConnectionString { get; }
+
+    /// <summary>Склад, созданный сидом (после SeedResourceAndUnitAsync)</summary>
+    public long WarehouseId { get; private set; }
+
+    /// <summary>Пользователь-владелец сидового склада</summary>
+    public long UserId { get; private set; }
+
+    /// <summary>
+    /// Скоуп текущего пользователя/склада для репозиториев, созданных вручную в тестах:
+    /// без него репозитории не проставляют WarehouseId и нарушили бы FK.
+    /// </summary>
+    public IWarehouseScope CreateScope() => new WarehouseScope { UserId = UserId, WarehouseId = WarehouseId };
 
     private IsolatedDatabase(string adminConnectionString, string databaseName, string connectionString)
     {
@@ -72,8 +86,16 @@ public sealed class IsolatedDatabase : IAsyncDisposable
     public async Task<(long ResourceId, long UnitId)> SeedResourceAndUnitAsync()
     {
         await using var context = CreateContext();
-        var resource = new ResourceEntity { Name = "Тестовый ресурс" };
-        var unit = new UnitEntity { Name = "шт." };
+        var user = new UserEntity { Login = "owner-" + Guid.NewGuid().ToString("N"), PasswordHash = "x" };
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        UserId = user.Id;
+        var warehouse = new WarehouseEntity { Name = "Тестовый склад", OwnerUserId = user.Id };
+        context.Warehouses.Add(warehouse);
+        await context.SaveChangesAsync();
+        WarehouseId = warehouse.Id;
+        var resource = new ResourceEntity { Name = "Тестовый ресурс", WarehouseId = WarehouseId };
+        var unit = new UnitEntity { Name = "шт.", WarehouseId = WarehouseId };
         context.Resources.Add(resource);
         context.Units.Add(unit);
         await context.SaveChangesAsync();

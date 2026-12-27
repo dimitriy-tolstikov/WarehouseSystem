@@ -23,6 +23,8 @@ public class PostgresDbContext : DbContext
 
     public DbSet<UserEntity> Users { get; set; } = null!;
 
+    public DbSet<WarehouseEntity> Warehouses { get; set; } = null!;
+
     public PostgresDbContext(DbContextOptions<PostgresDbContext> options) : base(options)
     {
     }

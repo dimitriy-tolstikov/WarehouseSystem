@@ -15,7 +15,7 @@ public class ArchiveCrudRepository<Entity> : CrudRepository<Entity>, IArchiveCru
     /// Конструктор репозитория
     /// </summary>
     /// <param name="db"></param>
-    public ArchiveCrudRepository(PostgresDbContext db) : base(db)
+    public ArchiveCrudRepository(PostgresDbContext db, IWarehouseScope? scope = null) : base(db, scope)
     {
     }
 
@@ -26,7 +26,7 @@ public class ArchiveCrudRepository<Entity> : CrudRepository<Entity>, IArchiveCru
     /// <returns>Ничего</returns>
     public async Task SetArchiveItemState(long id, bool newState)
     {
-        var itemDb = await entities
+        var itemDb = await ApplyScope(entities)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (itemDb == null)
@@ -40,7 +40,7 @@ public class ArchiveCrudRepository<Entity> : CrudRepository<Entity>, IArchiveCru
 
     protected override async Task PreCreateEditCheck(Entity item, Entity? oldItem)
     {
-        var existEntity = await entities.Where(x => x.Name == item.Name).AsNoTracking().FirstOrDefaultAsync();
+        var existEntity = await ApplyScope(entities).Where(x => x.Name == item.Name).AsNoTracking().FirstOrDefaultAsync();
         if(existEntity != null && existEntity.Id != item.Id)
         {
             throw new UserException($"Ошибка создания. Объект данного типа с наименованием <{item.Name}> уже есть в системе.");

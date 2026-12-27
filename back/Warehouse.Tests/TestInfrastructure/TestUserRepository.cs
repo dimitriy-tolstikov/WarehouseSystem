@@ -12,6 +12,11 @@ public class TestUserRepository : IUserRepository
         return Task.FromResult(_users.FirstOrDefault(u => u.Login == login));
     }
 
+    public Task<UserEntity?> GetByExternalId(string externalId)
+    {
+        return Task.FromResult(_users.FirstOrDefault(u => u.ExternalId == externalId));
+    }
+
     public Task<bool> HasAnyUser()
     {
         return Task.FromResult(_users.Count > 0);

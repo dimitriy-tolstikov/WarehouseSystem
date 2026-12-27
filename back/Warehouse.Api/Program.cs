@@ -266,6 +266,13 @@ public class Program
         app.UseSerilogRequestLogging();
 
         app.UseAuthentication();
+
+        // Между аутентификацией и авторизацией: вход гостя портала по подписанным X-Auth-*
+        // (автопровижининг пользователя и склада с демо-данными) и разрешение текущего
+        // склада (X-Warehouse-Id или первый свой) в scoped IWarehouseScope.
+        // Репозитории фильтруют все запросы по нему: чужие склады не видны и не меняются.
+        app.UseMiddleware<Warehouse.Api.Middleware.WarehouseResolutionMiddleware>();
+
         app.UseAuthorization();
 
         app.MapHealthChecks("/health");

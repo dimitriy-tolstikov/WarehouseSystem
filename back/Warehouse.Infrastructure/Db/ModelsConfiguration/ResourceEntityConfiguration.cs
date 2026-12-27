@@ -8,6 +8,8 @@ public class ResourceEntityConfiguration : IEntityTypeConfiguration<ResourceEnti
 {
     public void Configure(EntityTypeBuilder<ResourceEntity> builder)
     {
-        builder.HasIndex(e => e.Name).IsUnique();
+        builder.HasIndex(e => new { e.WarehouseId, e.Name }).IsUnique();
+        builder.HasIndex(e => e.WarehouseId);
+        builder.HasOne(e => e.Warehouse).WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

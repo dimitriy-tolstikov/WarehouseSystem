@@ -10,5 +10,7 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<UserEntity>
     {
         builder.Property(e => e.Login).HasMaxLength(200);
         builder.HasIndex(e => e.Login).IsUnique();
+        builder.Property(e => e.ExternalId).HasMaxLength(128);
+        builder.HasIndex(e => e.ExternalId).IsUnique();
     }
 }

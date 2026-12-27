@@ -62,12 +62,12 @@ public class ShipmentService : CrudService<ShipmentEntity>
     /// <summary>
     /// Picker-выборка для сервисного эндпоинта провайдера (limit по умолчанию 50, максимум 200)
     /// </summary>
-    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset)
+    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset, long? warehouseId = null)
     {
         if (limit <= 0) limit = 50;
         if (limit > 200) limit = 200;
         if (offset < 0) offset = 0;
-        return await _shipmentRepository.GetPickerAsync(q, status, limit, offset);
+        return await _shipmentRepository.GetPickerAsync(q, status, limit, offset, warehouseId);
     }
 
     /// <summary>

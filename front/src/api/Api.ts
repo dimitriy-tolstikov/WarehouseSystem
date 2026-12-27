@@ -3,7 +3,7 @@ import type {ResponseDto, ResponseGridDto} from "../types/Response";
 import type {GridOptions} from "../types/Request";
 import type {ModalContextType} from "../types/Modal";
 import {LoadStringToDate, UploadDateToString} from "../utils/functions";
-import {LOGIN_PAGE_ROUTE, TOKEN_KEY} from "../utils/consts";
+import {LOGIN_PAGE_ROUTE, TOKEN_KEY, WAREHOUSE_HEADER, WAREHOUSE_KEY} from "../utils/consts";
 import {t} from "../i18n/locale";
 
 const baseUrlApi = import.meta.env.VITE_APP_API_URL
@@ -18,6 +18,11 @@ $host.interceptors.request.use(config => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`
     }
+    // Текущий склад пользователя: бэк фильтрует все данные по нему и не отдаёт чужие склады
+    const warehouseId = localStorage.getItem(WAREHOUSE_KEY)
+    if (warehouseId) {
+        config.headers[WAREHOUSE_HEADER] = warehouseId
+    }
     return config
 })
 
@@ -26,6 +31,7 @@ $host.interceptors.response.use(response => response, error => {
     if (axios.isAxiosError(error) && error.response?.status === 401
         && window.location.pathname !== LOGIN_PAGE_ROUTE) {
         localStorage.removeItem(TOKEN_KEY)
+        localStorage.removeItem(WAREHOUSE_KEY)
         window.location.href = LOGIN_PAGE_ROUTE
     }
     return Promise.reject(error)

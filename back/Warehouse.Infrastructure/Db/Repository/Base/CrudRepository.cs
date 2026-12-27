@@ -29,12 +29,79 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
     /// </summary>
     protected DbSet<Entity> entities { get; private set; }
     /// <summary>
+    /// Текущий контекст пользователя/склада (null — репозиторий создан вручную вне DI,
+    /// фильтрация по складу не применяется: тесты и сервисные вызовы без пользователя)
+    /// </summary>
+    protected IWarehouseScope? Scope { get; private set; }
+
+    /// <summary>
     /// Конструктор класса
     /// </summary>
-    public CrudRepository(PostgresDbContext db)
+    public CrudRepository(PostgresDbContext db, IWarehouseScope? scope = null)
     {
         DB = db ?? throw new ArgumentNullException(nameof(db));
         entities = db.Set<Entity>();
+        Scope = scope;
+    }
+
+    /// <summary>
+    /// Ограничить запрос текущим складом пользователя. Специализированные репозитории
+    /// сущностей с WarehouseId переопределяют метод и вызывают <see cref="ScopeByWarehouse{TEntity}"/>.
+    /// </summary>
+    protected virtual IQueryable<Entity> ApplyScope(IQueryable<Entity> query) => query;
+
+    /// <summary>
+    /// Фильтр «только текущий склад»: если пользователь аутентифицирован, но склад
+    /// не выбран/создан — запрос заведомо пуст (WarehouseId == -1), данные чужих
+    /// складов никогда не протекут. Без пользователя (scope пуст или отсутствует) — без фильтра.
+    /// </summary>
+    protected IQueryable<TEntity> ScopeByWarehouse<TEntity>(IQueryable<TEntity> query, System.Linq.Expressions.Expression<Func<TEntity, long>> warehouseIdSelector)
+    {
+        if (Scope == null || (Scope.UserId == null && Scope.WarehouseId == null))
+        {
+            return query;
+        }
+
+        var warehouseId = Scope.WarehouseId ?? -1;
+        var body = System.Linq.Expressions.Expression.Equal(
+            warehouseIdSelector.Body,
+            System.Linq.Expressions.Expression.Constant(warehouseId));
+        var lambda = System.Linq.Expressions.Expression.Lambda<Func<TEntity, bool>>(body, warehouseIdSelector.Parameters[0]);
+        return query.Where(lambda);
+    }
+
+    /// <summary>
+    /// Проставить WarehouseId из текущего контекста. Клиентское значение игнорируется:
+    /// сущность нельзя перенести в чужой склад, подставив его Id в запрос.
+    /// </summary>
+    protected void StampWarehouse(Entity item)
+    {
+        if (item is not IWarehouseScopedEntity scoped)
+        {
+            return;
+        }
+
+        if (Scope?.WarehouseId != null)
+        {
+            scoped.WarehouseId = Scope.WarehouseId.Value;
+        }
+        else if (Scope?.UserId != null)
+        {
+            throw new UserException("Ошибка. Сначала создайте склад, затем добавляйте данные на него.");
+        }
+    }
+
+    /// <summary>
+    /// Id существует в БД, но вне текущего склада — для вызывающего это «не найдено» (без подсказок про чужие данные)
+    /// </summary>
+    protected async Task<bool> ExistsOutsideScopeAsync(long id)
+    {
+        if (Scope == null || (Scope.UserId == null && Scope.WarehouseId == null))
+        {
+            return false;
+        }
+
+        return await entities.AsNoTracking().AnyAsync(x => x.Id == id);
     }
 
     /// <summary>
@@ -54,7 +121,7 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
 
     protected virtual IQueryable<Entity> GetQuery(GridOptionsDto options)
     {
-        var query = entities.AsQueryable();
+        var query = ApplyScope(entities.AsQueryable());
         if (options.Filters != null)
         {
             query = query.ApplyFilters(options.Filters);
@@ -69,7 +136,7 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
     /// <returns></returns>
     public virtual async Task<Entity> GetItem(long id)
     {
-        var item = await entities.AsNoTracking()
+        var item = await ApplyScope(entities.AsNoTracking())
             .FirstOrDefaultAsync(x => x.Id == id);
         if(item == null)
         {
@@ -88,9 +155,17 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
     /// <returns></returns>
     public virtual async Task<long> EditItem(Entity item)
     {
-        var itemDb = await entities
+        var itemDb = await ApplyScope(entities)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == item.Id);
+
+        // Id существует, но принадлежит другому складу: для текущего пользователя объекта нет
+        if (itemDb == null && item.Id > 0 && await ExistsOutsideScopeAsync(item.Id))
+        {
+            throw new NotFoundException($"Ошибка. Объект не найден в базе данных.");
+        }
+
+        StampWarehouse(item);
 
         await PreCreateEditCheck(item, itemDb);
 
@@ -144,7 +219,7 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
             query = query.Include(collection.Name);
         }
 
-        var item = await query
+        var item = await ApplyScope(query)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id);
 
@@ -178,7 +253,7 @@ public class CrudRepository<Entity> : ICrudRepository<Entity> where Entity : Bas
     /// <exception cref="NotImplementedException"></exception>
     public async Task DeleteItems(IEnumerable<long> ids)
     {
-        var items = await entities
+        var items = await ApplyScope(entities)
             .Where(x => ids.Contains(x.Id)).ToListAsync();
         entities.RemoveRange(items);
         await DB.SaveChangesAsync();

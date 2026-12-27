@@ -6,8 +6,18 @@ namespace Warehouse.Domain.Models;
 /// <summary>
 /// Ресурс на складе
 /// </summary>
-public class ResourceEntity : BaseEntityWithIdArchiveName
+public class ResourceEntity : BaseEntityWithIdArchiveName, IWarehouseScopedEntity
 {
+    /// <summary>
+    /// Склад, которому принадлежит ресурс (выставляется сервером)
+    /// </summary>
+    public long WarehouseId { get; set; }
+
+    /// <summary>
+    /// Склад, которому принадлежит запись
+    /// </summary>
+    [JsonIgnore]
+    public virtual WarehouseEntity? Warehouse { get; set; }
 
     /// <summary>
     /// Навигационное свойство поступлений

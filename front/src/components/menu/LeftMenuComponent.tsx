@@ -8,7 +8,8 @@ import {
     RESOURCE_PAGE_ROUTE,
     SHIPMENT_PAGE_ROUTE,
     TOKEN_KEY,
-    UNIT_PAGE_ROUTE
+    UNIT_PAGE_ROUTE,
+    WAREHOUSE_KEY
 } from "../../utils/consts.js";
 import {
     ArrowDownToLine,
@@ -27,6 +28,7 @@ import {
 import {useThemeMode} from "../../theme/themeMode";
 import {setLocale, useTranslation, type Locale} from "../../i18n/locale";
 import type {TranslationKey} from "../../i18n/translations";
+import WarehouseSelector from "./WarehouseSelector";
 
 const menu: Array<{label: TranslationKey, elems: Array<{name: TranslationKey, href: string, icon: LucideIcon}>}> = [
     {
@@ -62,6 +64,7 @@ const LeftMenuComponent = () => {
 
     const logout = () => {
         localStorage.removeItem(TOKEN_KEY)
+        localStorage.removeItem(WAREHOUSE_KEY)
         navigate(LOGIN_PAGE_ROUTE)
     }
 
@@ -69,6 +72,7 @@ const LeftMenuComponent = () => {
       <div className='LeftMenu min-vh-100'>
           <div className='LeftMenu__inner'>
               <h5 className='LeftMenu__title'>{t('app.title')}</h5>
+              <WarehouseSelector />
               {
                   menu.map(e => <div key={e.label}>
                       <div className='LeftMenu__group'>{t(e.label)}</div>

@@ -15,6 +15,13 @@ public interface IUserRepository
     Task<UserEntity?> GetByLogin(string login);
 
     /// <summary>
+    /// Найти пользователя по внешнему идентификатору портала (guest UUID)
+    /// </summary>
+    /// <param name="externalId">Идентификатор из заголовка X-Auth-User-Id</param>
+    /// <returns>Пользователь или null, если не найден</returns>
+    Task<UserEntity?> GetByExternalId(string externalId);
+
+    /// <summary>
     /// Есть ли в системе хотя бы один пользователь
     /// </summary>
     Task<bool> HasAnyUser();

@@ -34,11 +34,19 @@ public class DashboardService : IDashboardService
     private readonly IDashboardRepository _dashboardRepository;
     private readonly IMemoryCache _memoryCache;
 
-    public DashboardService(IDashboardRepository dashboardRepository, IMemoryCache memoryCache)
+    private readonly IWarehouseScope? _scope;
+
+    public DashboardService(IDashboardRepository dashboardRepository, IMemoryCache memoryCache, IWarehouseScope? scope = null)
     {
         _dashboardRepository = dashboardRepository;
         _memoryCache = memoryCache;
+        _scope = scope;
     }
+
+    /// <summary>
+    /// Ключ кэша с учётом текущего склада: сводка одного склада не должна отдаваться другому
+    /// </summary>
+    private string CacheKey => $"{SummaryCacheKey}:{_scope?.WarehouseId ?? 0}";
 
     /// <summary>
     /// Получить сводные данные дашборда
@@ -46,13 +54,13 @@ public class DashboardService : IDashboardService
     /// <returns></returns>
     public async Task<DashboardSummaryDto> GetSummary()
     {
-        if (_memoryCache.TryGetValue(SummaryCacheKey, out DashboardSummaryDto? cached) && cached != null)
+        if (_memoryCache.TryGetValue(CacheKey, out DashboardSummaryDto? cached) && cached != null)
         {
             return cached;
         }
 
         var result = await BuildSummary();
-        _memoryCache.Set(SummaryCacheKey, result, CacheTtl);
+        _memoryCache.Set(CacheKey, result, CacheTtl);
         return result;
     }
 

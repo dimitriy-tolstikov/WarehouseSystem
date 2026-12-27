@@ -25,6 +25,11 @@ public class WarehouseApiFactory : WebApplicationFactory<Program>
     /// <summary>Сервисный токен picker-эндпоинта провайдера (Billing:ServiceToken)</summary>
     public const string ServiceToken = "test-service-token-0123456789abcdef";
 
+    /// <summary>
+    /// Секрет подписи портала на тестовом хосте (Auth:SigningSecret)
+    /// </summary>
+    public const string PortalSigningSecret = "test-portal-signing-secret-0123456789";
+
     private readonly string _connectionString;
 
     public WarehouseApiFactory(string connectionString)
@@ -44,7 +49,8 @@ public class WarehouseApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Key"] = "integration-tests-jwt-key-0123456789abcdef",
                 ["Jwt:Issuer"] = "Warehouse.Api",
                 ["Jwt:Audience"] = "Warehouse.Client",
-                ["Billing:ServiceToken"] = ServiceToken
+                ["Billing:ServiceToken"] = ServiceToken,
+                ["Auth:SigningSecret"] = PortalSigningSecret
             });
         });
     }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Warehouse.Infrastructure.Db;
 using Warehouse.Infrastructure.Db.Repository;
+using Warehouse.Domain.Models;
 using Warehouse.Infrastructure.Db.Repository.Base;
 using Warehouse.Contracts.Infrastructure;
 
@@ -41,12 +42,21 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped(typeof(ICrudRepository<>), typeof(CrudRepository<>));
         services.AddScoped(typeof(IArchiveCrudRepository<>), typeof(ArchiveCrudRepository<>));
 
+        // Контекст текущего пользователя/склада (заполняется middleware в Api)
+        services.AddScoped<IWarehouseScope, WarehouseScope>();
+
         // Специализированные репозитории
+        services.AddScoped<IArchiveCrudRepository<ResourceEntity>, ResourceRepository>();
+        services.AddScoped<IArchiveCrudRepository<UnitEntity>, UnitRepository>();
+        services.AddScoped<IArchiveCrudRepository<ClientEntity>, ClientRepository>();
+        services.AddScoped<IWarehouseRepository, WarehouseRepository>();
+        services.AddScoped<IArchiveCrudRepository<WarehouseEntity>, WarehouseRepository>();
         services.AddScoped<IIncomeRepository, IncomeRepository>();
         services.AddScoped<IShipmentRepository, ShipmentRepository>();
         services.AddScoped<IBalanceRepository, BalanceRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IDemoDataSeeder, DemoDataSeeder>();
 
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 

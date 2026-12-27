@@ -9,13 +9,16 @@ namespace Warehouse.Infrastructure.Db.Repository;
 
 public class BalanceRepository : CrudRepository<BalanceEntity>, IBalanceRepository
 {
-    public BalanceRepository(PostgresDbContext db) : base(db)
+    public BalanceRepository(PostgresDbContext db, IWarehouseScope? scope = null) : base(db, scope)
     {
     }
 
+    protected override IQueryable<BalanceEntity> ApplyScope(IQueryable<BalanceEntity> query)
+        => ScopeByWarehouse(query, x => x.WarehouseId);
+
     public async Task<BalanceEntity?> GetBalanceAsync(long resourceId, long unitId)
     {
-        return await entities.AsNoTracking().FirstOrDefaultAsync(x => x.ResourceId == resourceId && x.UnitId == unitId);
+        return await ApplyScope(entities.AsNoTracking()).FirstOrDefaultAsync(x => x.ResourceId == resourceId && x.UnitId == unitId);
     }
 
     /// <summary>
@@ -27,7 +30,7 @@ public class BalanceRepository : CrudRepository<BalanceEntity>, IBalanceReposito
         {
             //Остаток не должен уйти в минус — условие проверяется на стороне БД в том же UPDATE.
             //Строгое неравенство: нулевой остаток нельзя записать из-за check-констрейнта (Quantity > 0)
-            var updated = await entities
+            var updated = await ApplyScope(entities)
                 .Where(x => x.ResourceId == resourceId && x.UnitId == unitId && x.Quantity + delta > 0)
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.Quantity, x => x.Quantity + delta));
             if (updated > 0)
@@ -36,13 +39,13 @@ public class BalanceRepository : CrudRepository<BalanceEntity>, IBalanceReposito
             }
 
             //Списание всего остатка в ноль — строку удаляем, нулевые остатки не храним
-            var deleted = await entities
+            var deleted = await ApplyScope(entities)
                 .Where(x => x.ResourceId == resourceId && x.UnitId == unitId && x.Quantity + delta == 0)
                 .ExecuteDeleteAsync();
             return deleted > 0;
         }
 
-        var rows = await entities
+        var rows = await ApplyScope(entities)
             .Where(x => x.ResourceId == resourceId && x.UnitId == unitId)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Quantity, x => x.Quantity + delta));
         return rows > 0;

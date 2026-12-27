@@ -30,9 +30,10 @@ public class ServiceShipmentsController : ControllerBase
     /// </summary>
     [HttpGet("picker")]
     public async Task<ActionResult<PickerResultDto>> Picker(
-        string? q = null, string? status = null, int limit = 50, int offset = 0)
+        string? q = null, string? status = null, int limit = 50, int offset = 0, long? warehouseId = null)
     {
-        var result = await _shipmentService.GetPickerAsync(q, status, limit, offset);
+        // warehouseId ограничивает выборку одним складом; без него — legacy-поведение по всем складам
+        var result = await _shipmentService.GetPickerAsync(q, status, limit, offset, warehouseId);
         return Ok(new PickerResultDto { Items = result.Items, Total = result.TotalCount });
     }
 }

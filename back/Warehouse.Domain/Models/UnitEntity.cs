@@ -6,8 +6,18 @@ namespace Warehouse.Domain.Models;
 /// <summary>
 /// Единица измерения, шт. кг. и тп.
 /// </summary>
-public class UnitEntity : BaseEntityWithIdArchiveName
+public class UnitEntity : BaseEntityWithIdArchiveName, IWarehouseScopedEntity
 {
+    /// <summary>
+    /// Склад, которому принадлежит единица измерения (выставляется сервером)
+    /// </summary>
+    public long WarehouseId { get; set; }
+
+    /// <summary>
+    /// Склад, которому принадлежит запись
+    /// </summary>
+    [JsonIgnore]
+    public virtual WarehouseEntity? Warehouse { get; set; }
     /// <summary>
     /// Навигационное свойство поступлений
     /// </summary>

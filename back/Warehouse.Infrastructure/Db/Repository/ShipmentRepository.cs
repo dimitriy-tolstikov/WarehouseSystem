@@ -11,8 +11,56 @@ namespace Warehouse.Infrastructure.Db.Repository;
 
 public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepository
 {
-    public ShipmentRepository(PostgresDbContext db) : base(db)
+    public ShipmentRepository(PostgresDbContext db, IWarehouseScope? scope = null) : base(db, scope)
     {
+    }
+
+    protected override IQueryable<ShipmentEntity> ApplyScope(IQueryable<ShipmentEntity> query)
+        => ScopeByWarehouse(query, x => x.WarehouseId);
+
+    /// <summary>
+    /// Ссылочная целостность внутри склада: клиент, ресурсы и единицы строк должны
+    /// принадлежать текущему складу, существующие строки — этому же документу.
+    /// </summary>
+    private async Task ValidateReferencesAsync(ShipmentEntity item)
+    {
+        if (Scope == null || (Scope.UserId == null && Scope.WarehouseId == null))
+        {
+            return;
+        }
+
+        var clientOk = await ScopeByWarehouse(DB.Clients.AsQueryable(), x => x.WarehouseId)
+            .AnyAsync(x => x.Id == item.ClientId);
+        if (!clientOk)
+        {
+            throw new UserException("Ошибка. Клиент не принадлежит текущему складу.");
+        }
+
+        if (item.ShipmentItems != null && item.ShipmentItems.Count > 0)
+        {
+            var resourceIds = item.ShipmentItems.Select(x => x.ResourceId).Distinct().ToList();
+            var unitIds = item.ShipmentItems.Select(x => x.UnitId).Distinct().ToList();
+            var resourcesOk = await ScopeByWarehouse(DB.Resources.AsQueryable(), x => x.WarehouseId)
+                .Where(x => resourceIds.Contains(x.Id)).CountAsync() == resourceIds.Count;
+            var unitsOk = await ScopeByWarehouse(DB.Units.AsQueryable(), x => x.WarehouseId)
+                .Where(x => unitIds.Contains(x.Id)).CountAsync() == unitIds.Count;
+            if (!resourcesOk || !unitsOk)
+            {
+                throw new UserException("Ошибка. Ресурс или единица измерения не принадлежит текущему складу.");
+            }
+
+            var existingItemIds = item.ShipmentItems.Where(x => x.Id > 0).Select(x => x.Id).Distinct().ToList();
+            if (existingItemIds.Count > 0 && item.Id > 0)
+            {
+                var ownItems = await DB.ShipmentItems.AsNoTracking()
+                    .Where(x => existingItemIds.Contains(x.Id) && x.Shipment != null && x.Shipment.Id == item.Id)
+                    .CountAsync();
+                if (ownItems != existingItemIds.Count)
+                {
+                    throw new UserException("Ошибка. Строка документа не принадлежит текущему документу.");
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -22,7 +70,7 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
     /// <returns></returns>
     public override async Task<ShipmentEntity> GetItem(long id)
     {
-        var item = await entities
+        var item = await ApplyScope(entities)
             .Include(x => x.ShipmentItems).ThenInclude(x => x.Resource)
             .Include(x => x.ShipmentItems).ThenInclude(x => x.Unit)
             .AsNoTracking()
@@ -35,6 +83,7 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
                 IsApprove = x.IsApprove,
                 CrmClientId = x.CrmClientId,
                 InvoiceId = x.InvoiceId,
+                WarehouseId = x.WarehouseId,
                 ShipmentItems = x.ShipmentItems,
                 ClientId = x.ClientId
             })
@@ -65,6 +114,7 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
                 IsApprove = x.IsApprove,
                 CrmClientId = x.CrmClientId,
                 InvoiceId = x.InvoiceId,
+                WarehouseId = x.WarehouseId,
                 ShipmentItems = x.ShipmentItems,
                 ClientId = x.ClientId
             })
@@ -75,7 +125,9 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
 
     public override async Task<long> EditItem(ShipmentEntity item)
     {
-        var numberEqual = await entities.AsNoTracking().FirstOrDefaultAsync(x => x.Number == item.Number);
+        StampWarehouse(item);
+        await ValidateReferencesAsync(item);
+        var numberEqual = await ApplyScope(entities).AsNoTracking().FirstOrDefaultAsync(x => x.Number == item.Number);
         if (numberEqual != null && numberEqual.Id != item.Id)
         {
             throw new UserException($"Ошибка. Документ отгрузки с номером {item.Number} уже есть в системе.");
@@ -90,10 +142,15 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
             }
         }
 
-        var itemDb = await entities
+        var itemDb = await ApplyScope(entities)
             .Include(x => x.ShipmentItems)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == item.Id);
+
+        if (itemDb == null && item.Id > 0 && await ExistsOutsideScopeAsync(item.Id))
+        {
+            throw new NotFoundException($"Ошибка. Объект не найден в базе данных.");
+        }
 
         if (itemDb == null)
         {//Create New
@@ -162,7 +219,7 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
     /// <returns></returns>
     public override async Task DeleteItem(long id)
     {
-        var item = await entities
+        var item = await ApplyScope(entities)
             .Include(x => x.ShipmentItems)
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == id);
@@ -181,7 +238,7 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
         //ExecuteUpdateAsync без загрузки и отслеживания сущности: атомарно и не оставляет
         //в контексте отслеживаемых ShipmentItems (иначе последующий DeleteItem в том же
         //контексте падает с конфликтом трекинга при Attach позиций)
-        var rows = await entities.Where(x => x.Id == id)
+        var rows = await ApplyScope(entities).Where(x => x.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.IsApprove, newStateCode == "approve"));
 
         if (rows == 0)
@@ -190,9 +247,13 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
         }
     }
 
-    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset)
+    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset, long? warehouseId = null)
     {
         var query = entities.AsNoTracking().AsQueryable();
+        if (warehouseId != null)
+        {
+            query = query.Where(x => x.WarehouseId == warehouseId.Value);
+        }
 
         // status: approved/signed/approve — подписанные; pending/draft/not_approved/disApprove — остальные;
         // неизвестный непустой статус не должен молча отдавать все строки

@@ -39,11 +39,18 @@ namespace Warehouse.Infrastructure.Migrations
                     b.Property<long>("UnitId")
                         .HasColumnType("bigint");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("ResourceId");
 
                     b.HasIndex("UnitId");
 
-                    b.HasIndex("ResourceId", "UnitId")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "ResourceId", "UnitId")
                         .IsUnique();
 
                     b.ToTable("Balances", t =>
@@ -73,9 +80,14 @@ namespace Warehouse.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "Name")
                         .IsUnique();
 
                     b.ToTable("Clients");
@@ -97,9 +109,14 @@ namespace Warehouse.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "Number")
                         .IsUnique();
 
                     b.ToTable("Incomes");
@@ -158,9 +175,14 @@ namespace Warehouse.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "Name")
                         .IsUnique();
 
                     b.ToTable("Resources");
@@ -196,11 +218,16 @@ namespace Warehouse.Infrastructure.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClientId");
 
-                    b.HasIndex("Number")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "Number")
                         .IsUnique();
 
                     b.ToTable("Shipments");
@@ -259,9 +286,14 @@ namespace Warehouse.Infrastructure.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<long>("WarehouseId")
+                        .HasColumnType("bigint");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Name")
+                    b.HasIndex("WarehouseId");
+
+                    b.HasIndex("WarehouseId", "Name")
                         .IsUnique();
 
                     b.ToTable("Units");
@@ -275,6 +307,10 @@ namespace Warehouse.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("ExternalId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
                     b.Property<string>("Login")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -286,10 +322,40 @@ namespace Warehouse.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExternalId")
+                        .IsUnique();
+
                     b.HasIndex("Login")
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Models.WarehouseEntity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("IsArchive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("OwnerUserId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Warehouses");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Models.BalanceEntity", b =>
@@ -306,9 +372,39 @@ namespace Warehouse.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Resource");
 
                     b.Navigation("Unit");
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Models.ClientEntity", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Models.IncomeEntity", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Models.IncomeItemEntity", b =>
@@ -336,6 +432,17 @@ namespace Warehouse.Infrastructure.Migrations
                     b.Navigation("Unit");
                 });
 
+            modelBuilder.Entity("Warehouse.Domain.Models.ResourceEntity", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
+                });
+
             modelBuilder.Entity("Warehouse.Domain.Models.ShipmentEntity", b =>
                 {
                     b.HasOne("Warehouse.Domain.Models.ClientEntity", "Client")
@@ -344,7 +451,15 @@ namespace Warehouse.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.Navigation("Client");
+
+                    b.Navigation("Warehouse");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Models.ShipmentItemEntity", b =>
@@ -370,6 +485,28 @@ namespace Warehouse.Infrastructure.Migrations
                     b.Navigation("Shipment");
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Models.UnitEntity", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Models.WarehouseEntity", "Warehouse")
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Warehouse");
+                });
+
+            modelBuilder.Entity("Warehouse.Domain.Models.WarehouseEntity", b =>
+                {
+                    b.HasOne("Warehouse.Domain.Models.UserEntity", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("Warehouse.Domain.Models.ClientEntity", b =>

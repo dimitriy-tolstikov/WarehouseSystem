@@ -27,6 +27,13 @@ public class UserRepository : IUserRepository
     }
 
     /// <inheritdoc />
+    /// <inheritdoc />
+    public Task<UserEntity?> GetByExternalId(string externalId)
+    {
+        return _context.Users.FirstOrDefaultAsync(u => u.ExternalId == externalId);
+    }
+
+    /// <inheritdoc />
     public Task<bool> HasAnyUser()
     {
         return _context.Users.AnyAsync();

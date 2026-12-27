@@ -9,9 +9,13 @@ import {TOKEN_KEY} from '../../utils/consts';
 const {postMock} = vi.hoisted(() => ({postMock: vi.fn()}));
 vi.mock('../../api/Api', () => ({$host: {post: postMock}}));
 
+const ok = (token: string) => Promise.resolve({data: {hasError: false, errorMessage: '', response: {token}}});
+
 describe('LoginPage', () => {
     beforeEach(() => {
         postMock.mockReset();
+        // По умолчанию portal-входа нет (не портал / нет гостевой сессии) — остаётся форма логина
+        postMock.mockRejectedValue(new Error('no portal'));
         localStorage.clear();
     });
 
@@ -22,8 +26,18 @@ describe('LoginPage', () => {
         expect(screen.getByRole('button', {name: 'Войти'})).toBeInTheDocument();
     });
 
+    it('гость портала автоматически получает токен без формы', async () => {
+        postMock.mockImplementation((url: string) =>
+            url.includes('/portal') ? ok('portal-token') : Promise.reject(new Error('unexpected')));
+        render(<MemoryRouter><LoginPage/></MemoryRouter>);
+
+        await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBe('portal-token'));
+        expect(postMock).toHaveBeenCalledWith('/Auth/portal', {});
+    });
+
     it('при успешном входе сохраняет токен в localStorage', async () => {
-        postMock.mockResolvedValue({data: {hasError: false, errorMessage: '', response: {token: 'test-token'}}});
+        postMock.mockImplementation((url: string) =>
+            url.includes('/portal') ? Promise.reject(new Error('no portal')) : ok('test-token'));
         render(<MemoryRouter><LoginPage/></MemoryRouter>);
 
         await userEvent.type(screen.getByPlaceholderText('Введите логин'), 'admin');
@@ -35,7 +49,10 @@ describe('LoginPage', () => {
     });
 
     it('при ошибке входа показывает сообщение и не сохраняет токен', async () => {
-        postMock.mockResolvedValue({data: {hasError: true, errorMessage: 'Неверный логин или пароль', response: null}});
+        postMock.mockImplementation((url: string) =>
+            url.includes('/portal')
+                ? Promise.reject(new Error('no portal'))
+                : Promise.resolve({data: {hasError: true, errorMessage: 'Неверный логин или пароль', response: null}}));
         render(<MemoryRouter><LoginPage/></MemoryRouter>);
 
         await userEvent.type(screen.getByPlaceholderText('Введите логин'), 'admin');

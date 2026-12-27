@@ -14,6 +14,13 @@ export interface BaseEntityIdArchive extends BaseEntityId {
     isArchive: boolean
 }
 
+// Склад (тенант): доменная сущность бэка WarehouseEntity. В api-generated.ts появится
+// после регенерации OpenAPI; пока описываем вручную по контракту бэка.
+export interface WarehouseEntity extends BaseEntityIdArchive {
+    name: string,
+    ownerUserId: number
+}
+
 export type ResourceEntity = Required<Schemas['ResourceEntity']>
 
 export type UnitEntity = Required<Schemas['UnitEntity']>

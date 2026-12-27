@@ -8,6 +8,8 @@ public class ClientEntityConfiguration : IEntityTypeConfiguration<ClientEntity>
 {
     public void Configure(EntityTypeBuilder<ClientEntity> builder)
     {
-        builder.HasIndex(e => e.Name).IsUnique();
+        builder.HasIndex(e => new { e.WarehouseId, e.Name }).IsUnique();
+        builder.HasIndex(e => e.WarehouseId);
+        builder.HasOne(e => e.Warehouse).WithMany().HasForeignKey(e => e.WarehouseId).OnDelete(DeleteBehavior.Restrict);
     }
 }

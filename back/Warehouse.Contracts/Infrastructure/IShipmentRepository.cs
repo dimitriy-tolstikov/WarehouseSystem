@@ -21,5 +21,6 @@ public interface IShipmentRepository : ICrudRepository<ShipmentEntity>
     /// Picker-выборка отгрузок для сервисного эндпоинта провайдера:
     /// регистронезависимый поиск по номеру/клиенту/адресу, фильтр по состоянию подписи.
     /// </summary>
-    Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset);
+    /// <param name="warehouseId">Фильтр по складу; null — без фильтра (legacy-вызовы сервисным токеном)</param>
+    Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset, long? warehouseId = null);
 }

@@ -17,9 +17,10 @@ public class TestShipmentRepository : TestCrudRepository<ShipmentEntity>, IShipm
         return Task.CompletedTask;
     }
 
-    public Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset)
+    public Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset, long? warehouseId = null)
     {
         var query = _entities.Values.AsEnumerable();
+        if (warehouseId != null) query = query.Where(x => x.WarehouseId == warehouseId.Value);
 
         var normalizedStatus = status?.Trim().ToLowerInvariant();
         if (!string.IsNullOrEmpty(normalizedStatus))

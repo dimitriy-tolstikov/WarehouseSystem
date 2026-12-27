@@ -7,8 +7,18 @@ namespace Warehouse.Domain.Models;
 /// <summary>
 /// Клиент склада
 /// </summary>
-public class ClientEntity : BaseEntityWithIdArchiveName
+public class ClientEntity : BaseEntityWithIdArchiveName, IWarehouseScopedEntity
 {
+    /// <summary>
+    /// Склад, которому принадлежит клиент (выставляется сервером)
+    /// </summary>
+    public long WarehouseId { get; set; }
+
+    /// <summary>
+    /// Склад, которому принадлежит запись
+    /// </summary>
+    [JsonIgnore]
+    public virtual WarehouseEntity? Warehouse { get; set; }
     /// <summary>
     /// Адрес клиента
     /// </summary>

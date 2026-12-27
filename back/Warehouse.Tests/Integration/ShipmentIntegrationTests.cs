@@ -33,9 +33,9 @@ public class ShipmentIntegrationTests
         long clientId;
         await using (var context = db.CreateContext())
         {
-            var client = new ClientEntity { Name = "Тестовый клиент", Address = "Тестовый адрес" };
+            var client = new ClientEntity { Name = "Тестовый клиент", Address = "Тестовый адрес", WarehouseId = db.WarehouseId };
             context.Clients.Add(client);
-            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 10 });
+            context.Balances.Add(new BalanceEntity { ResourceId = resourceId, UnitId = unitId, Quantity = 10, WarehouseId = db.WarehouseId });
             await context.SaveChangesAsync();
             clientId = client.Id;
         }
@@ -48,7 +48,7 @@ public class ShipmentIntegrationTests
         long shipmentId;
         await using (var context = db.CreateContext())
         {
-            var service = CreateService(context);
+            var service = CreateService(context, db.CreateScope());
             shipmentId = await service.EditItem(new ShipmentEditDto
             {
                 Id = 0,
@@ -65,14 +65,14 @@ public class ShipmentIntegrationTests
         // Подписание отгрузки списывает остаток: 10 - 4 = 6
         await using (var context = db.CreateContext())
         {
-            var service = CreateService(context);
+            var service = CreateService(context, db.CreateScope());
             await service.ChangeStateAsync(shipmentId, "approve");
         }
 
         // Удаление подписанной отгрузки должно вернуть товар на баланс: 6 + 4 = 10
         await using (var context = db.CreateContext())
         {
-            var service = CreateService(context);
+            var service = CreateService(context, db.CreateScope());
             await service.DeleteItem(shipmentId);
         }
 
@@ -84,11 +84,11 @@ public class ShipmentIntegrationTests
         Assert.Equal(10, balance.Quantity);
     }
 
-    private static ShipmentService CreateService(PostgresDbContext context)
+    private static ShipmentService CreateService(PostgresDbContext context, Warehouse.Contracts.Infrastructure.IWarehouseScope scope)
     {
         return new ShipmentService(
-            new ShipmentRepository(context),
-            new BalanceService(new BalanceRepository(context)),
+            new ShipmentRepository(context, scope),
+            new BalanceService(new BalanceRepository(context, scope)),
             new EfUnitOfWork(context),
             new Application.BillingGateTests.AllowAllBillingGate());
     }
