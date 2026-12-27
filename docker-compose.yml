@@ -29,6 +29,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       Jwt__Key: ${JWT_KEY}
       AdminUser__Password: ${ADMIN_PASSWORD}
+      Billing__BaseUrl: ${BILLING_BASE_URL:-}
+      Billing__ServiceToken: ${BILLING_SERVICE_TOKEN:-}
+      Crm__BaseUrl: ${CRM_BASE_URL:-}
     ports:
       - "5001:8080"
     healthcheck:

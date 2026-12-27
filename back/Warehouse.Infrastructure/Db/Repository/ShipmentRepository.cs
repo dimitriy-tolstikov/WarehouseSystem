@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Warehouse.Contracts.Api.Request;
 using Warehouse.Contracts.Api.Response;
+using Warehouse.Contracts.Api.Response.Dtos;
 using Warehouse.Contracts.Exceptions;
 using Warehouse.Contracts.Infrastructure;
 using Warehouse.Domain.Models;
@@ -188,4 +189,67 @@ public class ShipmentRepository : CrudRepository<ShipmentEntity>, IShipmentRepos
             throw new NotFoundException($"Ошибка. Объект не найден в базе данных.");
         }
     }
+
+    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset)
+    {
+        var query = entities.AsNoTracking().AsQueryable();
+
+        // status: approved/signed/approve — подписанные; pending/draft/not_approved/disApprove — остальные;
+        // неизвестный непустой статус не должен молча отдавать все строки
+        var normalizedStatus = status?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(normalizedStatus))
+        {
+            if (normalizedStatus is "approved" or "signed" or "approve" or "done" or "completed")
+            {
+                query = query.Where(x => x.IsApprove);
+            }
+            else if (normalizedStatus is "not_approved" or "notapproved" or "pending" or "draft"
+                     or "disapprove" or "unapproved" or "open")
+            {
+                query = query.Where(x => !x.IsApprove);
+            }
+            else
+            {
+                query = query.Where(_ => false);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(q))
+        {
+            var pattern = "%" + EscapeLike(q.Trim()) + "%";
+            query = query.Where(x =>
+                EF.Functions.ILike(x.Number, pattern)
+                || EF.Functions.ILike(x.Client.Name, pattern)
+                || EF.Functions.ILike(x.Client.Address, pattern));
+        }
+
+        var total = await query.LongCountAsync();
+
+        var rows = await query
+            .OrderByDescending(x => x.Id)
+            .Skip(offset)
+            .Take(limit)
+            .Select(x => new
+            {
+                x.Id,
+                x.Number,
+                ClientName = x.Client.Name,
+                Address = x.Client.Address,
+                x.IsApprove
+            })
+            .ToListAsync();
+
+        var items = rows.Select(r => new PickerItemDto
+        {
+            Id = r.Id.ToString(),
+            Label = string.IsNullOrWhiteSpace(r.ClientName) ? r.Number : $"{r.Number} — {r.ClientName}",
+            Sublabel = string.IsNullOrWhiteSpace(r.Address) ? null : r.Address,
+            Status = r.IsApprove ? "approved" : "not_approved"
+        }).ToList();
+
+        return new PagedResult<PickerItemDto>(items, total);
+    }
+
+    private static string EscapeLike(string value)
+        => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 }

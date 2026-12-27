@@ -1,4 +1,6 @@
-﻿using Warehouse.Domain.Models;
+﻿using Warehouse.Contracts.Api.Response;
+using Warehouse.Contracts.Api.Response.Dtos;
+using Warehouse.Domain.Models;
 
 namespace Warehouse.Contracts.Infrastructure;
 
@@ -14,4 +16,10 @@ public interface IShipmentRepository : ICrudRepository<ShipmentEntity>
     /// <param name="newStateCode"></param>
     /// <returns></returns>
     public Task ChangeStateAsync(long id, string newStateCode);
+
+    /// <summary>
+    /// Picker-выборка отгрузок для сервисного эндпоинта провайдера:
+    /// регистронезависимый поиск по номеру/клиенту/адресу, фильтр по состоянию подписи.
+    /// </summary>
+    Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset);
 }

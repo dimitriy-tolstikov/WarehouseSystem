@@ -52,6 +52,7 @@ public class ApiFixture : IAsyncLifetime
         SetEnvironment("AdminUser__Login", WarehouseApiFactory.AdminLogin);
         SetEnvironment("AdminUser__Password", WarehouseApiFactory.AdminPassword);
         SetEnvironment("Jwt__Key", "integration-tests-jwt-key-0123456789abcdef");
+        SetEnvironment("Billing__ServiceToken", WarehouseApiFactory.ServiceToken);
 
         _factory = new WarehouseApiFactory(_database.ConnectionString);
         // CreateClient поднимает хост: Program.Main применяет миграции и сеет админа

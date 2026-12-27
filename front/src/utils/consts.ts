@@ -22,6 +22,10 @@ export const INCOME_API_PATH: string = '/Income'
 export const SHIPMENT_PAGE_ROUTE: string = '/shipment'
 export const SHIPMENT_API_PATH: string = '/Shipment'
 
+// Прокси picker'ов CRM/billing на бэке warehouse (JWT-пользователь)
+export const CRM_CLIENTS_API_PATH: string = '/api/integrations/crm-clients'
+export const BILLING_INVOICES_API_PATH: string = '/api/integrations/billing-invoices'
+
 export const LOGIN_PAGE_ROUTE: string = '/login'
 export const AUTH_API_PATH: string = '/Auth'
 export const TOKEN_KEY: string = 'token'

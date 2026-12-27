@@ -22,6 +22,9 @@ public class WarehouseApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public const string AdminPassword = "test-admin-password-123";
 
+    /// <summary>Сервисный токен picker-эндпоинта провайдера (Billing:ServiceToken)</summary>
+    public const string ServiceToken = "test-service-token-0123456789abcdef";
+
     private readonly string _connectionString;
 
     public WarehouseApiFactory(string connectionString)
@@ -40,7 +43,8 @@ public class WarehouseApiFactory : WebApplicationFactory<Program>
                 ["AdminUser:Password"] = AdminPassword,
                 ["Jwt:Key"] = "integration-tests-jwt-key-0123456789abcdef",
                 ["Jwt:Issuer"] = "Warehouse.Api",
-                ["Jwt:Audience"] = "Warehouse.Client"
+                ["Jwt:Audience"] = "Warehouse.Client",
+                ["Billing:ServiceToken"] = ServiceToken
             });
         });
     }

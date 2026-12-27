@@ -46,7 +46,24 @@ export interface ShipmentEntity extends BaseEntityId {
     clientId: Schemas['ShipmentEditDto']['clientId'],
     clientName?: string,
     isApprove: boolean,
+    crmClientId?: Schemas['ShipmentEditDto']['crmClientId'],
+    invoiceId?: Schemas['ShipmentEditDto']['invoiceId'],
     shipmentItems: Array<ShipmentItemEntity>
+}
+
+// Элемент picker-списка интеграций (прокси /api/integrations/* бэка warehouse)
+export interface PickerItem {
+    id: string,
+    label: string,
+    sublabel?: string | null,
+    status?: string | null,
+    amount?: string | null,
+    client?: string | null,
+}
+
+export interface PickerResult {
+    items: Array<PickerItem>,
+    total: number,
 }
 
 export type ShipmentItemEntity = Required<Schemas['ShipmentItemEditDto']> & {

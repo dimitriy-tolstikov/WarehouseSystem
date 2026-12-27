@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Warehouse.Application.Services.Base;
 using Warehouse.Contracts.Api.Request.Dtos;
+using Warehouse.Contracts.Api.Response;
+using Warehouse.Contracts.Api.Response.Dtos;
 using Warehouse.Contracts.Application;
 using Warehouse.Contracts.Exceptions;
 using Warehouse.Contracts.Infrastructure;
@@ -55,6 +57,17 @@ public class ShipmentService : CrudService<ShipmentEntity>
         {
             throw new UserException("Ошибка. Документ отгрузки должен содержать хотя бы 1 ресурс.");
         }
+    }
+
+    /// <summary>
+    /// Picker-выборка для сервисного эндпоинта провайдера (limit по умолчанию 50, максимум 200)
+    /// </summary>
+    public async Task<PagedResult<PickerItemDto>> GetPickerAsync(string? q, string? status, int limit, int offset)
+    {
+        if (limit <= 0) limit = 50;
+        if (limit > 200) limit = 200;
+        if (offset < 0) offset = 0;
+        return await _shipmentRepository.GetPickerAsync(q, status, limit, offset);
     }
 
     /// <summary>

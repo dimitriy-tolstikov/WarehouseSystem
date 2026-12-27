@@ -94,6 +94,10 @@ const ru = {
     'shipment.revoke': 'Отозвать',
     'shipment.deleteTitle': 'Удаление отгрузки',
     'shipment.deleteConfirm': 'Удалить отгрузку №{number}?',
+    'shipment.crmClient': 'Клиент CRM',
+    'shipment.invoice': 'Счёт (billing)',
+    'shipment.notSpecified': 'Не указан',
+    'shipment.pickerSearch': 'Поиск для фильтра…',
 
     // --- Валидация документов ---
     'validation.numberRequired': 'Не заполнен номер документа',
@@ -195,6 +199,10 @@ const en: Record<TranslationKey, string> = {
     'shipment.revoke': 'Revoke',
     'shipment.deleteTitle': 'Delete shipment',
     'shipment.deleteConfirm': 'Delete shipment No. {number}?',
+    'shipment.crmClient': 'CRM client',
+    'shipment.invoice': 'Invoice (billing)',
+    'shipment.notSpecified': 'Not specified',
+    'shipment.pickerSearch': 'Filter search…',
 
     'validation.numberRequired': 'Document number is required',
     'validation.dateRequired': 'Document date is required',

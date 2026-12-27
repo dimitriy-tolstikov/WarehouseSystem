@@ -2,15 +2,18 @@ import type {
     ItemComponentProps,
     ResourceEntity,
     UnitEntity,
-    ClientEntity, ShipmentEntity, ShipmentItemEntity
+    ClientEntity, PickerItem, ShipmentEntity, ShipmentItemEntity
 } from "../../types/Entities";
+import type {SelectOption} from "../../types/Filters";
 import PureTextInput from "../../components/pure/controls/PureTextInput";
 import PureDateInput from "../../components/pure/controls/PureDateInput";
 import FieldComponent from "../../components/pure/controls/FieldComponent";
 import {useContext, useEffect, useState} from "react";
 import {
     BALANCE_API_PATH,
+    BILLING_INVOICES_API_PATH,
     CLIENT_API_PATH,
+    CRM_CLIENTS_API_PATH,
     RESOURCE_API_PATH,
     SHIPMENT_API_PATH,
     SHIPMENT_PAGE_ROUTE,
@@ -21,14 +24,56 @@ import {ModalContext} from "../../context/ModalContext";
 import PureSelectInput from "../../components/pure/controls/PureSelectInput";
 import {Button} from "react-bootstrap";
 import {CheckCheck, Save, Trash2, Undo2} from "lucide-react";
-import {createItemApi} from "../../api/Api";
+import {$host, createItemApi} from "../../api/Api";
 import {useNavigate} from "react-router-dom";
-import {useQueryClient} from "@tanstack/react-query";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {gridKey, itemKey, useSelectOptions} from "../../api/queries";
 import {validateDocument} from "../../utils/validation";
 import {useTranslation} from "../../i18n/locale";
 
 type ShipmentButtonsCode = 'save' | 'approve' | 'disApprove' | 'delete';
+
+// Заголовок опции picker'а: label + сумма/клиент/sublabel (если ещё не в label) + статус
+const pickerOptionTitle = (item: PickerItem): string => {
+    const parts = [item.label || String(item.id)];
+    const appendIfMissing = (value?: string | null) => {
+        if (value && !parts.some(p => p.includes(String(value))))
+            parts.push(String(value));
+    };
+    appendIfMissing(item.amount);
+    appendIfMissing(item.client);
+    appendIfMissing(item.sublabel);
+    if (item.status)
+        parts.push(`(${item.status})`);
+    return parts.join(' · ');
+}
+
+const useDebouncedValue = (value: string, delayMs: number = 300): string => {
+    const [debounced, setDebounced] = useState(value);
+    useEffect(() => {
+        const timer = setTimeout(() => setDebounced(value), delayMs);
+        return () => clearTimeout(timer);
+    }, [value, delayMs]);
+    return debounced;
+}
+
+// Picker-список интеграций через прокси бэка; любая ошибка сети/401-ответа upstream → пустой список (UI деградирует)
+const usePickerOptions = (apiPath: string, q: string) => {
+    return useQuery<Array<PickerItem>>({
+        queryKey: ['picker', apiPath, q],
+        queryFn: async () => {
+            try {
+                const {data} = await $host.get(apiPath, {params: q ? {q} : undefined});
+                const items = (data?.items ?? []) as Array<PickerItem>;
+                return items
+                    .filter(i => i.id !== undefined && i.id !== null && i.id !== '')
+                    .map(i => ({...i, id: String(i.id)}));
+            } catch {
+                return [];
+            }
+        }
+    });
+}
 
 const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) => {
 
@@ -42,6 +87,27 @@ const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) 
     const {data: optionsResource = []} = useSelectOptions<ResourceEntity>(RESOURCE_API_PATH)
     const {data: optionsUnit = []} = useSelectOptions<UnitEntity>(UNIT_API_PATH)
     const {data: optionsClient = []} = useSelectOptions<ClientEntity>(CLIENT_API_PATH)
+
+    // Picker'ы CRM-клиента и счёта billing: загрузка при монтировании, перезагрузка при смене фильтра (с дебаунсом)
+    const [crmFilter, setCrmFilter] = useState('')
+    const [invoiceFilter, setInvoiceFilter] = useState('')
+    const debouncedCrmFilter = useDebouncedValue(crmFilter)
+    const debouncedInvoiceFilter = useDebouncedValue(invoiceFilter)
+    const {data: crmPickerItems = []} = usePickerOptions(CRM_CLIENTS_API_PATH, debouncedCrmFilter)
+    const {data: invoicePickerItems = []} = usePickerOptions(BILLING_INVOICES_API_PATH, debouncedInvoiceFilter)
+
+    const toPickerOptions = (items: Array<PickerItem>): Array<SelectOption> => [
+        {value: '', title: t('shipment.notSpecified')},
+        ...items.map(i => ({value: String(i.id), title: pickerOptionTitle(i)}))
+    ]
+    const optionsCrmClient = toPickerOptions(crmPickerItems)
+    const optionsInvoice = toPickerOptions(invoicePickerItems)
+
+    // Сохранённое значение, отсутствующее в текущей выборке, остаётся отдельной опцией (PureSelectInput её рендерит)
+    const pickerSelected = (current: string | null | undefined, options: Array<SelectOption>): SelectOption => {
+        const value = current ?? ''
+        return options.find(o => o.value === value) ?? {value, title: value || t('shipment.notSpecified')};
+    }
 
     const [buttons, setButtons] = useState<Array<ShipmentButtonsCode>>([]);
 
@@ -148,6 +214,24 @@ const ShipmentItem = ({data, id, onChange}: ItemComponentProps<ShipmentEntity>) 
                <PureSelectInput options={optionsClient} onChange={(e) => { onChange({...data!, clientId: +e})} }
                                 selected={{value:data?.clientId?.toString() ?? '', title: data?.clientName ?? t('filter.notSelected')}}
                />
+           </FieldComponent>
+           <FieldComponent name={t('shipment.crmClient')} >
+               <>
+                   <PureTextInput value={crmFilter} onChange={setCrmFilter}
+                                  id="crmClientFilter" placeholder={t('shipment.pickerSearch')} />
+                   <PureSelectInput options={optionsCrmClient} onChange={(e) => { onChange({...data!, crmClientId: e})} }
+                                    selected={pickerSelected(data?.crmClientId, optionsCrmClient)}
+                   />
+               </>
+           </FieldComponent>
+           <FieldComponent name={t('shipment.invoice')} >
+               <>
+                   <PureTextInput value={invoiceFilter} onChange={setInvoiceFilter}
+                                  id="invoiceFilter" placeholder={t('shipment.pickerSearch')} />
+                   <PureSelectInput options={optionsInvoice} onChange={(e) => { onChange({...data!, invoiceId: e})} }
+                                    selected={pickerSelected(data?.invoiceId, optionsInvoice)}
+                   />
+               </>
            </FieldComponent>
            <ItemsGridComponent<ShipmentItemEntity> items={data?.shipmentItems ?? []}
                                onChange={(items) => {onChange({...data!, shipmentItems: items})}}

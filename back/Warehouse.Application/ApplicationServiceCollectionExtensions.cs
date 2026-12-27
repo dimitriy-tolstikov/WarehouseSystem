@@ -34,6 +34,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddHttpClient();
         services.AddScoped<IBillingGate, BillingGate>();
 
+        // Прокси picker'ов CRM/billing для UI (тот же IHttpClientFactory, X-Service-Token)
+        services.AddScoped<IntegrationPickerProxyService>();
+
         return services;
     }
 }

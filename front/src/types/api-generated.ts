@@ -1247,6 +1247,14 @@ export interface components {
             clientId: number;
             /** @description Подписана ли отгрузка */
             isApprove?: boolean;
+            /**
+             * @description Идентификатор клиента в CRM. null — не задано, при редактировании сохраняется текущее значение
+             */
+            crmClientId?: string | null;
+            /**
+             * @description Идентификатор счёта в billing. null — не задано, при редактировании сохраняется текущее значение; пустая строка — сбросить привязку к счёту
+             */
+            invoiceId?: string | null;
             /** @description Строки отгрузки */
             shipmentItems: components["schemas"]["ShipmentItemEditDto"][];
         };
