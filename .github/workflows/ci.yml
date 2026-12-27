@@ -32,6 +32,7 @@ jobs:
         env:
           # Design-time DbContext creation only needs the options, no live DB
           ConnectionStrings__DefaultConnection: Host=localhost;Port=5432;Database=warehouse;Username=postgres;Password=postgres
+          Jwt__Key: ci-only-dummy-jwt-key-not-used-at-runtime
 
   frontend:
     runs-on: ubuntu-latest
